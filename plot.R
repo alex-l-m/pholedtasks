@@ -68,16 +68,30 @@ phos_energy_comparison_tbl <- results |>
         mol_id,
         experimental_phos_energy,
         computed_gap
-    )
+    ) |>
+    filter(!is.na(experimental_phos_energy) & !is.na(computed_gap)) |>
+    # Calibrate the computed gap through a robust linear fit
+    mutate(calibrated_gap = predict(lmrob(experimental_phos_energy ~ computed_gap)))
 
 phos_energy_comparison_plt <- phos_energy_comparison_tbl |>
-    ggplot(aes(x = experimental_phos_energy, y = computed_gap, label = mol_id)) +
+    ggplot(aes(x = experimental_phos_energy, y = calibrated_gap, label = mol_id)) +
     geom_abline(slope = 1, intercept = 0) +
     geom_point() +
     geom_smooth(method = lmrob, se = FALSE, color = 'blue') +
-    labs(
-        x = 'Experimental Phosphorescence Energy (eV)',
-        y = 'Predicted Triplet Energy (eV)'
-    ) +
     coord_obs_pred()
 ggsave('phos_energy_comparison_plot.png', phos_energy_comparison_plt, width = powerpoint_half_width, height = powerpoint_height)
+
+cutoff <- wavelength2energy(440)
+property_selected <- phos_energy_comparison_tbl |>
+    # Select for the computed property greater than the cutoff
+    filter(calibrated_gap >= cutoff)
+nselected <- nrow(property_selected)
+selections <- bind_rows(
+    cutoff=property_selected,
+    unselected=phos_energy_comparison_tbl,
+    .id = 'selection_method')
+selection_plt <- selections |>
+    ggplot(aes(experimental_phos_energy, color = selection_method)) +
+    geom_density() +
+    theme(legend.position = 'bottom')
+ggsave('selection_comparison_plot.png', selection_plt, width = powerpoint_half_width, height = powerpoint_height)
