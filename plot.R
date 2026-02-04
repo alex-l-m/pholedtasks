@@ -3,6 +3,7 @@ library(cowplot)
 library(tidymodels)
 library(ggrepel)
 library(robustbase)
+library(glue)
 theme_set(theme_cowplot() +
           theme(
                 # Opaque background
@@ -47,6 +48,16 @@ results <- read_csv('out.csv', col_types = cols(
     triplet_energy_error = col_character(), 
     triplet_energy_walltime = col_double() 
 )) 
+
+# Make a directory to store xyz files (it may already exist)
+dir.create('xyz_files', showWarnings = FALSE)
+# Delete any xyz files that it currently contains
+dump <- file.remove(Sys.glob('xyz_files/*.xyz'))
+# Write all of the xyz files in the geometry column
+has_geom <- results |>
+    filter(!is.na(initial_geom)) |>
+    mutate(xyz_path = file.path('xyz_files', glue('{mol_id}.xyz')))
+dump <- mapply(write_file, has_geom$initial_geom, has_geom$xyz_path)
 
 phos_energy_comparison_tbl <- results |>
     mutate(

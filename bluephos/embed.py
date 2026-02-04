@@ -1,10 +1,18 @@
 from ase import Atoms
+import numpy as np
 
 def read_mol2(inpath: str) -> Atoms:
     from rdkit.Chem.rdmolfiles import MolFromMol2File
-    rdkit_mol = MolFromMol2File(inpath)
+    rdkit_mol = MolFromMol2File(inpath, removeHs=False)
     assert rdkit_mol is not None
-    pos = rdkit_mol.GetConformer().GetPositions()
+
+    pos_uncentered = rdkit_mol.GetConformer().GetPositions()
     elem = [atom.GetSymbol() for atom in rdkit_mol.GetAtoms()]
+
+    # Center on iridium
+    ir_index = elem.index('Ir')
+    ir_pos = pos_uncentered[ir_index]
+    pos = pos_uncentered - ir_pos
+
     ase_mol = Atoms(positions=pos, symbols=elem)
     return ase_mol
