@@ -133,6 +133,6 @@ time_hist <- metrics |>
     ggplot(aes(x = walltime)) +
     geom_histogram(binwidth = fd_binwidth) +
     facet_wrap(~step, scales = 'free') +
-    labs(x = 'Walltime (s)', y = 'Count')
+    labs(x = 'Walltime', y = 'Count')
 
 ggsave('time_histograms.png', time_hist, width = powerpoint_full_width, height = powerpoint_height)
