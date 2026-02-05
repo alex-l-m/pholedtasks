@@ -92,6 +92,47 @@ selections <- bind_rows(
     .id = 'selection_method')
 selection_plt <- selections |>
     ggplot(aes(experimental_phos_energy, color = selection_method)) +
+    # Plot location of cutoff
+    geom_vline(xintercept = cutoff, linetype = 'dashed') +
     geom_density() +
     theme(legend.position = 'bottom')
 ggsave('selection_comparison_plot.png', selection_plt, width = powerpoint_half_width, height = powerpoint_height)
+
+# Walltimes for all steps
+walltimes_long <- results |>
+    select(mol_id, ends_with('_walltime')) |>
+    pivot_longer(
+        cols = -mol_id,
+        names_to = 'column_name',
+        values_to = 'walltime'
+    ) |>
+    mutate(step = str_remove(column_name, '_walltime$')) |>
+    select(mol_id, step, walltime)
+
+# Status for all steps
+statuses_long <- results |>
+    select(mol_id, ends_with('_status')) |>
+    pivot_longer(
+        cols = -mol_id,
+        names_to = 'column_name',
+        values_to = 'status'
+    ) |>
+    mutate(step = str_remove(column_name, '_status$')) |>
+    select(mol_id, step, status)
+
+# Join
+metrics <- walltimes_long |>
+    left_join(statuses_long, by = c('mol_id', 'step'))
+
+    
+# FD binwidth rule
+fd_binwidth <- function(x) 2 * IQR(x) / (length(x)^(1/3))
+# Histograms of times for each step
+time_hist <- metrics |>
+    filter(status == 'ok') |>
+    ggplot(aes(x = walltime)) +
+    geom_histogram(binwidth = fd_binwidth) +
+    facet_wrap(~step, scales = 'free') +
+    labs(x = 'Walltime (s)', y = 'Count')
+
+ggsave('time_histograms.png', time_hist, width = powerpoint_full_width, height = powerpoint_height)
