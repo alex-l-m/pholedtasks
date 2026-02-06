@@ -136,3 +136,5 @@ time_hist <- metrics |>
     labs(x = 'Walltime', y = 'Count')
 
 ggsave('time_histograms.png', time_hist, width = powerpoint_full_width, height = powerpoint_height)
+
+write_csv(metrics, 'timings.csv')
