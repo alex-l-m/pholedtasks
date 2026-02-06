@@ -23,7 +23,7 @@ graph = PipelineGraph([
     ase_task((ground_setup, energy), "initial_geom", "unoptimized_uma_ground_energy", num_cpus=1, batch_size=B),
     ase_task((triplet_setup, energy), "initial_geom", "unoptimized_uma_triplet_energy", num_cpus=1, batch_size=B),
     # Optimize in the triplet geometry to estimate a vertical excitation energy
-    ase_task((triplet_setup, optimize_geometry), "initial_geom", "uma_optimized_geom", num_cpus=1, batch_size=B),
+    ase_task((triplet_setup, optimize_geometry), "initial_geom", "uma_optimized_geom", num_cpus=1, batch_size=1),
     ase_task((ground_setup, energy), "uma_optimized_geom", "optimized_uma_ground_energy", num_cpus=1, batch_size=B),
     ase_task((triplet_setup, energy), "uma_optimized_geom", "optimized_uma_triplet_energy", num_cpus=1, batch_size=B),
     ])
