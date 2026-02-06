@@ -11,3 +11,7 @@ def optimize_geometry(atoms: Atoms) -> None:
 def energy(atoms: Atoms) -> float:
     energy = atoms.get_potential_energy()
     return float(energy)
+
+def geometry_energy(atoms: Atoms) -> tuple[Atoms, float]:
+    optimize_geometry(atoms)
+    return atoms, energy(atoms)
