@@ -7,7 +7,7 @@ from dplutils.cli import cli_run
 from dplutils.pipeline.ray import RayStreamGraphExecutor
 from geomscreen import ase_task, embed_task
 from bluephos.setup import uma_setup
-from bluephos.action import energy
+from bluephos.action import energy, optimize_geometry
 from bluephos.embed import read_mol2
 
 # Load the pretrained model
@@ -20,8 +20,14 @@ ray.init()
 B = 32
 graph = PipelineGraph([
     embed_task(read_mol2, ("structure_path", "mol_id", "formal_charge"), "initial_geom", num_cpus=1, batch_size=B),
-    ase_task((ground_setup, energy), "initial_geom", "ground_energy", num_cpus=1, batch_size=B),
-    ase_task((triplet_setup, energy), "initial_geom", "triplet_energy", num_cpus=1, batch_size=B),
+    # UMA
+    # Calculate gap directly from the initial geometry
+    ase_task((ground_setup, energy), "initial_geom", "unoptimized_uma_ground_energy", num_cpus=1, batch_size=B),
+    ase_task((triplet_setup, energy), "initial_geom", "unoptimized_uma_triplet_energy", num_cpus=1, batch_size=B),
+    # Optimize in the triplet geometry to estimate a vertical excitation energy
+    ase_task((triplet_setup, optimize_geometry), "initial_geom", "uma_optimized_geom", num_cpus=1, batch_size=B),
+    ase_task((ground_setup, energy), "uma_optimized_geom", "optimized_uma_ground_energy", num_cpus=1, batch_size=B),
+    ase_task((triplet_setup, energy), "uma_optimized_geom", "optimized_uma_triplet_energy", num_cpus=1, batch_size=B),
     ])
 
 executor = RayStreamGraphExecutor(graph,
