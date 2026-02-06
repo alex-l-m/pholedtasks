@@ -17,6 +17,6 @@ def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     ase_mol = Atoms(positions=pos, symbols=elem)
 
     ase_mol.info["name"] = mol_id
-    ase_mol.info["charge"] = charge
+    ase_mol.info["charge"] = int(charge)
 
     return ase_mol
