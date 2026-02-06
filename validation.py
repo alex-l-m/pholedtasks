@@ -1,3 +1,4 @@
+import sys
 from functools import partial
 import pandas as pd
 import ray
@@ -9,6 +10,8 @@ from geomscreen import ase_task, embed_task
 from bluephos.setup import uma_setup
 from bluephos.action import energy, optimize_geometry
 from bluephos.embed import read_mol2
+
+infile = sys.argv[1]
 
 # Load the pretrained model
 ground_setup = partial(uma_setup, 1)
@@ -31,7 +34,7 @@ graph = PipelineGraph([
     ])
 
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv("property_db.csv", chunksize=B),
+        generator=lambda: pd.read_csv(infile, chunksize=B),
 )
 
 cli_run(executor)
