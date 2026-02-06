@@ -37,4 +37,4 @@ executor = RayStreamGraphExecutor(graph,
         generator=lambda: pd.read_csv(infile, chunksize=B),
 )
 
-cli.cli_run(executor)
+cli.cli_run(executor, args)
