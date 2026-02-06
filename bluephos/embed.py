@@ -1,5 +1,4 @@
 from ase import Atoms
-import numpy as np
 
 def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     from rdkit.Chem.rdmolfiles import MolFromMol2File
