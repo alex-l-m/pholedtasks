@@ -17,9 +17,9 @@ triplet_setup = partial(uma_setup, 3)
 ray.init()
 
 graph = PipelineGraph([
-    embed_task(read_mol2, "structure_path", "initial_geom"),
-    ase_task((ground_setup, energy), "initial_geom", "ground_energy"),
-    ase_task((triplet_setup, energy), "initial_geom", "triplet_energy")
+    embed_task(read_mol2, "structure_path", "initial_geom", num_cpus=1),
+    ase_task((ground_setup, energy), "initial_geom", "ground_energy", num_cpus=1),
+    ase_task((triplet_setup, energy), "initial_geom", "triplet_energy", num_cpus=1)
     ])
 
 executor = RayStreamGraphExecutor(graph,
