@@ -3,8 +3,8 @@ from ase import Atoms
 
 def optimize_geometry(atoms: Atoms) -> None:
     opt = BFGS(atoms, logfile=None, trajectory=None, maxstep=0.1)
-    opt.run(fmax=0.05, steps=500)
-    if opt.get_number_of_steps() >= 500:
+    converged = opt.run(fmax=0.05, steps=500)
+    if not converged:
         mol_id = atoms.info["name"]
         raise RuntimeError(f"Geometry optimization for {mol_id} not converge within 500 steps.")
 
