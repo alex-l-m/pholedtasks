@@ -21,7 +21,7 @@ data_batch = 1000
 # Batch size for tasks that take a few seconds
 fast_compute_batch = 10
 graph = PipelineGraph([
-    embed_task(read_mol2, "structure_path", "initial_geom", num_cpus=1, batch_size=data_batch),
+    embed_task(read_mol2, ["structure_path", "formal_charge"], "initial_geom", num_cpus=1, batch_size=data_batch),
     ase_task((ground_setup, energy), "initial_geom", "ground_energy", num_cpus=1, batch_size=fast_compute_batch),
     ase_task((triplet_setup, energy), "initial_geom", "triplet_energy", num_cpus=1, batch_size=fast_compute_batch),
     ])

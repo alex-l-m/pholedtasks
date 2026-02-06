@@ -21,8 +21,9 @@ def get_uma_predictor():
     return FAIRChemCalculator(predictor, task_name="omol")
 
 def uma_setup(multiplicity: int, atoms: Atoms) -> None:
-    atoms.info["charge"] = 0
+    # Set multiplicity
     atoms.info["spin"] = multiplicity
+    # Charge should already have been set during embedding
     atoms.calc = get_uma_predictor()
 
 # ----------------------------
@@ -73,7 +74,7 @@ def orca_setup(multiplicity: int, atoms: Atoms) -> None:
     atoms.calc = ORCA(
         profile=orca_profile,
         directory=str(run_dir),
-        charge=0,
+        charge=atoms.info["charge"],
         mult=mult_i,
         orcasimpleinput=_ORCA_SIMPLEINPUT,
         orcablocks=_ORCA_BLOCKS,
