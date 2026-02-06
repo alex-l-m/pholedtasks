@@ -3,7 +3,7 @@ import numpy as np
 
 def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     from rdkit.Chem.rdmolfiles import MolFromMol2File
-    rdkit_mol = MolFromMol2File(inpath, removeHs=False)
+    rdkit_mol = MolFromMol2File(inpath, sanitize=False, removeHs=False, cleanupSubstructures=False)
     assert rdkit_mol is not None
 
     pos_uncentered = rdkit_mol.GetConformer().GetPositions()
