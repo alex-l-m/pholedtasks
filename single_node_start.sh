@@ -10,4 +10,4 @@
 module load StdEnv/2023 gcc/12.3 orca/6.1.1
 source .venv/bin/activate
 ray start --head --disable-usage-stats --num-cpus 192
-python sp_test.py property_db.csv
+python -u sp_test.py property_db.csv
