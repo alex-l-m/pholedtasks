@@ -96,8 +96,12 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     host = socket.gethostname()
 
     # Give OpenMPI explicit slots on *this* node.
-    # This usually avoids needing --oversubscribe and prevents cross-node MPI.
-    mpi_options = f"--host {host}:{NPROCS}"
+    # This prevents cross-node MPI
+    # Also oversubscribe
+    # Without oversubscribe, orca.err says "There are not enough slots
+    # available in the system to satisfy the 24 slots that were requested by
+    # the application"
+    mpi_options = f"--host {host}:{NPROCS} --oversubscribe"
 
     orca_profile = HostPinnedOrcaProfile(
             command=orca_exec_path,
