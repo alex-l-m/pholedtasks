@@ -42,7 +42,7 @@ end
 %maxcore 3000
 """
 
-def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
+def _orca_setup(runtype: str, multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     """
     Attach an ORCA ASE calculator to `atoms`, writing files under ./orca_runs/<job_id>/.
 
@@ -54,7 +54,7 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     Assumptions:
       - ORCA binary is available at: $EBROOTORCA/orca (and environment is correctly set).
       - atoms.info["name"] exists (or we fall back to chemical formula), and DOES NOT contain slashes.
-      - The tuple (geometry_name, charge, multiplicity) is unique for the whole run.
+      - The tuple (runtype, geometry_name, charge, multiplicity) is unique for the whole run.
         This is important because we delete any pre-existing run directory for that job_id.
 
     Serialization note:
@@ -64,11 +64,11 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
 
     geometry_name = atoms.info["name"]
     task_string = "force" if require_forces else "energy"
-    job_id = f"{geometry_name}_m{mult_i}_{task_string}"
+    job_id = f"{runtype}_{geometry_name}_m{mult_i}_{task_string}"
 
     run_dir = Path("orca_runs") / job_id
     if run_dir.exists():
-        raise RuntimeError(f"Run directory {run_dir} already exists. This should not happen if the tuple (geometry_name, charge, multiplicity, require_forces) is unique for the whole run.")
+        raise RuntimeError(f"Run directory {run_dir} already exists. This should not happen if the tuple (runtype, geometry_name, charge, multiplicity, require_forces) is unique for the whole run.")
 
     orca_command = str(Path(os.environ["EBROOTORCA"]) / "orca")
     orca_profile = OrcaProfile(command=orca_command)
@@ -83,8 +83,8 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
         orcablocks=_ORCA_BLOCKS,
     )
 
-def orca_energy_setup(multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=False)
+def orca_energy_setup(runtype: str, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(runtype, multiplicity, atoms, require_forces=False)
 
-def orca_force_setup(multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=True)
+def orca_force_setup(runtype: str, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(runtype, multiplicity, atoms, require_forces=True)

@@ -23,11 +23,12 @@ graph = PipelineGraph([
     ase_task((partial(uma_setup, 3), energy), "uma_optimized_geom", "optimized_uma_triplet_energy", num_cpus=1, batch_size=B),
     # ORCA
     # Calculate gap from the UMA triplet geometry
-    ase_task((partial(orca_energy_setup, 1), energy), "uma_optimized_geom", "uma_geom_orca_ground_energy", num_cpus=24, batch_size=1),
-    ase_task((partial(orca_energy_setup, 3), energy), "uma_optimized_geom", "uma_geom_orca_triplet_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, "unopt", 1), energy), "uma_optimized_geom", "uma_geom_orca_ground_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, "unopt", 3), energy), "uma_optimized_geom", "uma_geom_orca_triplet_energy", num_cpus=24, batch_size=1),
     # Triplet geometry and gap
-    ase_task((partial(orca_force_setup, 3), geometry_energy), "uma_optimized_geom", ("orca_optimized_geom", "optimized_orca_triplet_energy"), num_cpus=24, batch_size=1),
-    ase_task((partial(orca_energy_setup, 1), energy), "orca_optimized_geom", "optimized_orca_ground_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_force_setup, "optimize", 3), geometry_energy), "uma_optimized_geom", ("orca_optimized_geom", "optimized_orca_triplet_energy"), num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, "opt", 1), energy), "orca_optimized_geom", "optimized_orca_ground_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, "opt", 3), energy), "orca_optimized_geom", "optimized_orca_triplet_energy", num_cpus=24, batch_size=1),
     ])
 
 ap = cli.get_argparser()
