@@ -53,9 +53,8 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
 
     Assumptions:
       - ORCA binary is available at: $EBROOTORCA/orca (and environment is correctly set).
-      - atoms.info["name"] exists (or we fall back to chemical formula), and DOES NOT contain slashes.
-      - The tuple (geometry_name, charge, multiplicity) is unique for the whole run.
-        This is important because we delete any pre-existing run directory for that job_id.
+      - atoms.info contains a "name" attribute which does not contain slashes
+      - atoms.info contains a "_geomscreen_outcols" attribute with at least one element, and the first element is unique, and does not contain slashes
 
     Serialization note:
       - The calculator object is constructed inside this function.
@@ -63,12 +62,16 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     mult_i = int(multiplicity)
 
     geometry_name = atoms.info["name"]
-    task_string = "force" if require_forces else "energy"
-    job_id = f"{geometry_name}_m{mult_i}_{task_string}"
+    assert "/" not in geometry_name
+
+    outcol_name = atoms.info["_geomscreen_outcols"][0]
+    assert "/" not in outcol_name
+
+    job_id = f"{geometry_name}_{outcol_name}"
 
     run_dir = Path("orca_runs") / job_id
     if run_dir.exists():
-        raise RuntimeError(f"Run directory {run_dir} already exists. This should not happen if the tuple (geometry_name, charge, multiplicity, require_forces) is unique for the whole run.")
+        raise RuntimeError(f"Run directory {run_dir} already exists")
 
     orca_command = str(Path(os.environ["EBROOTORCA"]) / "orca")
     orca_profile = OrcaProfile(command=orca_command)

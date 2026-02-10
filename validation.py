@@ -28,6 +28,7 @@ graph = PipelineGraph([
     # Triplet geometry and gap
     ase_task((partial(orca_force_setup, 3), geometry_energy), "uma_optimized_geom", ("orca_optimized_geom", "optimized_orca_triplet_energy"), num_cpus=24, batch_size=1),
     ase_task((partial(orca_energy_setup, 1), energy), "orca_optimized_geom", "optimized_orca_ground_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, 3), energy), "orca_optimized_geom", "optimized_orca_triplet_energy", num_cpus=24, batch_size=1),
     ])
 
 ap = cli.get_argparser()
