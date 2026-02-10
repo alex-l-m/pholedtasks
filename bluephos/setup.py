@@ -1,4 +1,5 @@
 import os
+import socket
 from functools import lru_cache
 from typing import Final
 from pathlib import Path
@@ -33,14 +34,31 @@ def uma_setup(multiplicity: int, atoms: Atoms) -> None:
 # ORCA
 # ----------------------------
 
+NPROCS: Final[int] = 24
 _ORCA_SIMPLEINPUT_NOFORCE: Final[str] = "B3LYP LANL2DZ"
 _ORCA_SIMPLEINPUT_FORCE: Final[str] = "B3LYP LANL2DZ EnGrad"
-_ORCA_BLOCKS: Final[str] = """%pal
-  nprocs 24
+_ORCA_BLOCKS: Final[str] = f"""%pal
+  nprocs {NPROCS}
 end
 
 %maxcore 3000
 """
+
+class HostPinnedOrcaProfile(OrcaProfile):
+    """
+    ASE's OrcaProfile normally runs: orca <inputfile>
+    We want:                            orca <inputfile> "<mpi options>"
+    (as a *single* argv item), so ORCA passes it through to mpirun.
+    """
+    def __init__(self, *, command: str, mpi_options: str):
+        super().__init__(command=command)
+        self._mpi_options = mpi_options
+
+    def get_calculator_command(self, inputfile):
+        # ORCA expects the MPI options as one string argument.
+        if self._mpi_options:
+            return [inputfile, self._mpi_options]
+        return [inputfile]
 
 def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     """
@@ -73,8 +91,18 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     if run_dir.exists():
         raise RuntimeError(f"Run directory {run_dir} already exists")
 
-    orca_command = str(Path(os.environ["EBROOTORCA"]) / "orca")
-    orca_profile = OrcaProfile(command=orca_command)
+    orca_exec_path = str(Path(os.environ["EBROOTORCA"]) / "orca")
+
+    host = socket.gethostname()
+
+    # Give OpenMPI explicit slots on *this* node.
+    # This usually avoids needing --oversubscribe and prevents cross-node MPI.
+    mpi_options = f"--host {host}:{NPROCS}"
+
+    orca_profile = HostPinnedOrcaProfile(
+            command=orca_exec_path,
+            mpi_options=mpi_options,
+    )
 
     simple_input = _ORCA_SIMPLEINPUT_FORCE if require_forces else _ORCA_SIMPLEINPUT_NOFORCE
     atoms.calc = ORCA(
