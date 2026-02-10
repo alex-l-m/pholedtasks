@@ -97,11 +97,10 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
 
     # Give OpenMPI explicit slots on *this* node.
     # This prevents cross-node MPI
-    # Also oversubscribe
-    # Without oversubscribe, orca.err says "There are not enough slots
-    # available in the system to satisfy the 24 slots that were requested by
-    # the application"
-    mpi_options = f"--host {host}:{NPROCS} --oversubscribe"
+    # --oversubscribe could go here, but it's not necessary as long as Slurm
+    # divides the node into 1 CPU tasks (sbatch --ntasks-per-node=192,
+    # --cpus-per-task=1)
+    mpi_options = f"--host {host}:{NPROCS}"
 
     orca_profile = HostPinnedOrcaProfile(
             command=orca_exec_path,

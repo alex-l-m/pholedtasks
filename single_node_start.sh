@@ -2,8 +2,8 @@
 #SBATCH --account=rrg-ovoznyy
 #SBATCH --job-name=ir-ray
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=192
+#SBATCH --ntasks-per-node=192
+#SBATCH --cpus-per-task=1
 #SBATCH --exclusive
 #SBATCH --partition=debug
 #SBATCH --time=01:00:00
