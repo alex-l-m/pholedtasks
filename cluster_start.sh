@@ -6,7 +6,7 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --exclusive
 #SBATCH --partition=debug
-#SBATCH --time=01:00:00
+#SBATCH --time=00:30:00
 
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 orca/6.1.1
 
