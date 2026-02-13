@@ -23,6 +23,7 @@ CPUS_PER_NODE=192
 GPUS_PER_NODE=0
 
 nodes=($(scontrol show hostnames "$SLURM_JOB_NODELIST"))
+echo "Nodes: $nodes"
 head_node="${nodes[0]}"
 port=6379
 head_node_ip=$(srun --nodes=1 --ntasks=1 -w "$head_node" hostname --ip-address)
