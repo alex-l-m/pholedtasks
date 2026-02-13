@@ -1,4 +1,5 @@
 from ase import Atoms
+from typing import Literal
 
 def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     from rdkit.Chem.rdmolfiles import MolFromMol2File
@@ -17,5 +18,32 @@ def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
 
     ase_mol.info["name"] = mol_id
     ase_mol.info["charge"] = int(charge)
+
+    return ase_mol
+
+def ligand2homoleptic(smiles: str, isomer: Literal["fac", "mer"], ligand_id: str) -> Atoms:
+    from rdkit.Chem.rdmolops import AddHs
+    from rdkit.Chem.rdmolfiles import MolFromSmiles
+    from octahedral_embed import ligate, octahedral_embed
+
+    ligand = MolFromSmiles(smiles)
+    assert ligand is not None
+
+    # Ligation
+    tris_nohs = ligate([ligand] * 3)
+
+    # Add hydrogens for embedding
+    tris = AddHs(tris_nohs)
+
+    octahedral_embed(tris, isomer=isomer)
+
+    # Convert to ASE Atoms object
+    pos = tris.GetConformer().GetPositions()
+    elem = [atom.GetSymbol() for atom in tris.GetAtoms()]
+
+    ase_mol = Atoms(positions=pos, symbols=elem)
+
+    mol_id = f'{ligand_id}_homoleptic_{isomer}'
+    ase_mol.info["name"] = mol_id
 
     return ase_mol
