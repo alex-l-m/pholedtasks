@@ -8,9 +8,9 @@ from bluephos.setup import uma_setup, orca_energy_setup, orca_force_setup
 from bluephos.action import energy, optimize_geometry, geometry_energy
 from bluephos.embed import ligand2homoleptic
 
-# Adjustment: exp_emission = 1.97479947090237 + 0.163387598193375 * opt_st_gap
-intercept = 1.97479947090237
-slope = 0.163387598193375
+# Adjustment: exp_emission = 0.919066657989799 + 0.516870287753789 * opt_st_gap
+intercept = 0.919066657989799
+slope = 0.516870287753789
 energy_cutoff = 2.8
 B = 32
 def unopt_gap(df: pd.DataFrame) -> pd.DataFrame:
