@@ -8,14 +8,15 @@ from bluephos.setup import uma_setup, orca_energy_setup, orca_force_setup
 from bluephos.action import energy, optimize_geometry, geometry_energy
 from bluephos.embed import read_mol2
 
-# Batch size for the fast tasks, to avoid execution being mostly
-# task setup overhead
-B = 32
 graph = PipelineGraph([
-    embed_task(read_mol2, ("structure_path", "mol_id", "formal_charge"), "initial_geom", num_cpus=1, batch_size=B),
+    embed_task(read_mol2, ("structure_path", "mol_id", "formal_charge"), "initial_geom", num_cpus=1, batch_size=1),
+    # UMA
+    # Calculate gap directly from the initial geometry
+    ase_task((partial(uma_setup, 1), energy), "initial_geom", "uma_ground_energy", num_cpus=1, batch_size=1),
+    ase_task((partial(uma_setup, 3), energy), "initial_geom", "uma_triplet_energy", num_cpus=1, batch_size=1),
     # ORCA
-    ase_task((partial(orca_energy_setup, 1), energy), "initial_geom", "optimized_orca_ground_energy", num_cpus=24, batch_size=1),
-    ase_task((partial(orca_energy_setup, 3), energy), "initial_geom", "optimized_orca_triplet_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, 1), energy), "initial_geom", "orca_ground_energy", num_cpus=24, batch_size=1),
+    ase_task((partial(orca_energy_setup, 3), energy), "initial_geom", "orca_triplet_energy", num_cpus=24, batch_size=1),
     ])
 
 ap = cli.get_argparser()
@@ -24,7 +25,7 @@ args = ap.parse_args()
 infile = args.infile
 
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv(infile, chunksize=B),
+        generator=lambda: pd.read_csv(infile, chunksize=1),
 )
 
 cli.cli_run(executor, args)
