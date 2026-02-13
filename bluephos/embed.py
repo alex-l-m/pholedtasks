@@ -44,6 +44,8 @@ def ligand2homoleptic(smiles: str, isomer: Literal["fac", "mer"], ligand_id: str
     ase_mol = Atoms(positions=pos, symbols=elem)
 
     mol_id = f'{ligand_id}_homoleptic_{isomer}'
+
     ase_mol.info["name"] = mol_id
+    ase_mol.info["charge"] = 0
 
     return ase_mol
