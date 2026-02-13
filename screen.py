@@ -8,14 +8,21 @@ from bluephos.setup import uma_setup, orca_energy_setup, orca_force_setup
 from bluephos.action import energy, optimize_geometry, geometry_energy
 from bluephos.embed import ligand2homoleptic
 
+# Adjustment: exp_emission = 1.97479947090237 + 0.163387598193375 * opt_st_gap
+intercept = 1.97479947090237
+slope = 0.163387598193375
 energy_cutoff = 2.8
 B = 32
 def unopt_gap(df: pd.DataFrame) -> pd.DataFrame:
-    df["unoptimized_uma_gap"] = df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"]
+    unadjusted_gap = df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"]
+    gap = intercept + slope * unadjusted_gap
+    df["unoptimized_uma_gap"] = gap
     return df
 unopt_gap_task = PipelineTask("unoptimized_uma_gap", unopt_gap, batch_size=B)
 def opt_gap(df: pd.DataFrame) -> pd.DataFrame:
-    df["optimized_uma_gap"] = df["optimized_uma_triplet_energy"] - df["optimized_uma_ground_energy"]
+    unadjusted_gap = df["optimized_uma_triplet_energy"] - df["optimized_uma_ground_energy"]
+    gap = intercept + slope * unadjusted_gap
+    df["optimized_uma_gap"] = gap
     return df
 opt_gap_task = PipelineTask("optimized_uma_gap", opt_gap, batch_size=B)
 # Batch size for the fast tasks, to avoid execution being mostly
