@@ -10,8 +10,14 @@ from bluephos.embed import ligand2homoleptic
 
 energy_cutoff = 2.8
 B = 32
-unopt_gap_task = PipelineTask("unoptimized_uma_gap", lambda df: df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"], batch_size=B)
-opt_gap_task = PipelineTask("optimized_uma_gap", lambda df: df["optimized_uma_triplet_energy"] - df["optimized_uma_ground_energy"], batch_size=B)
+def unopt_gap(df: pd.DataFrame) -> pd.DataFrame:
+    df["unoptimized_uma_gap"] = df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"]
+    return df
+unopt_gap_task = PipelineTask("unoptimized_uma_gap", unopt_gap, batch_size=B)
+def opt_gap(df: pd.DataFrame) -> pd.DataFrame:
+    df["optimized_uma_gap"] = df["optimized_uma_triplet_energy"] - df["optimized_uma_ground_energy"]
+    return df
+opt_gap_task = PipelineTask("optimized_uma_gap", opt_gap, batch_size=B)
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
 graph = PipelineGraph([
