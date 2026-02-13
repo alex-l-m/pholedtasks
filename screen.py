@@ -1,0 +1,42 @@
+from functools import partial
+import pandas as pd
+from dplutils.pipeline import PipelineTask, PipelineGraph
+from dplutils import cli
+from dplutils.pipeline.ray import RayStreamGraphExecutor
+from geomscreen import ase_task, embed_task, threshold_task
+from bluephos.setup import uma_setup, orca_energy_setup, orca_force_setup
+from bluephos.action import energy, optimize_geometry, geometry_energy
+from bluephos.embed import test_octahedral_embed
+
+energy_cutoff = 2.8
+B = 32
+unopt_gap_task = PipelineTask("unoptimized_uma_gap", lambda df: df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"], batch_size=B),
+opt_gap_task = PipelineTask("optimized_uma_gap", lambda df: df["optimized_uma_triplet_energy"] - df["optimized_uma_ground_energy"], batch_size=B),
+# Batch size for the fast tasks, to avoid execution being mostly
+# task setup overhead
+graph = PipelineGraph([
+    embed_task(test_octahedral_embed, ("structure_path", "mol_id", "formal_charge"), "initial_geom", num_cpus=1, batch_size=B),
+    # UMA
+    # Calculate gap directly from the initial geometry
+    ase_task((partial(uma_setup, 1), energy), "initial_geom", "unoptimized_uma_ground_energy", num_cpus=1, batch_size=B),
+    ase_task((partial(uma_setup, 3), energy), "initial_geom", "unoptimized_uma_triplet_energy", num_cpus=1, batch_size=B),
+    unopt_gap_task,
+    threshold_task("unoptimized_uma_gap", energy_cutoff * 0.8, keep_lower_than=False),
+    # Optimize in the triplet geometry to estimate a vertical excitation energy
+    ase_task((partial(uma_setup, 3), optimize_geometry), "initial_geom", "uma_optimized_geom", num_cpus=1, batch_size=1),
+    ase_task((partial(uma_setup, 1), energy), "uma_optimized_geom", "optimized_uma_ground_energy", num_cpus=1, batch_size=B),
+    ase_task((partial(uma_setup, 3), energy), "uma_optimized_geom", "optimized_uma_triplet_energy", num_cpus=1, batch_size=B),
+    opt_gap_task,
+    threshold_task("optimized_uma_gap", energy_cutoff, keep_lower_than=False),
+    ])
+
+graph.add_edge(unopt_gap_task, threshold_task("unoptimized_uma_gap", energy_cutoff * 0.8, keep_lower_than=True))
+graph.add_edge(opt_gap_task, threshold_task("optimized_uma_gap", energy_cutoff, keep_lower_than=True))
+
+infile = 'combined_sorted_ligands.csv.gz'
+
+executor = RayStreamGraphExecutor(graph,
+        generator=lambda: pd.read_csv(infile, chunksize=B),
+)
+
+cli.cli_run(executor)
