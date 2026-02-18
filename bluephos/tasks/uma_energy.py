@@ -1,3 +1,4 @@
+import io
 from functools import lru_cache
 import pandas as pd
 from ase import Atoms
@@ -7,10 +8,9 @@ from fairchem.core.datasets.atomic_data import AtomicData, atomicdata_list_to_ba
 from fairchem.core.units.mlip_unit import MLIPPredictUnit
 from dplutils.pipeline import PipelineTask
 
-
-# ----------------------------
-# UMA
-# ----------------------------
+def _read_extxyz_string(s: str) -> Atoms:
+    # enforce single-frame semantics like geomscreen does
+    return ase.io.read(io.StringIO(s), format="extxyz", index=0)
 
 MODEL = "uma-s-1p1"
 DEVICE = "cuda"
@@ -61,7 +61,7 @@ def uma_energy_task(
 
         # Read geometries
         extxyz_strings = intbl[geom_incol].tolist()
-        atoms_list = [ase.io.read(extxyz_string, format='extxyz') \
+        atoms_list = [_read_extxyz_string(extxyz_string) \
                 for extxyz_string in extxyz_strings]
 
         energies = _atoms2energies(multiplicity, predictor, atoms_list)
