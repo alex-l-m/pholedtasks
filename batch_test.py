@@ -27,7 +27,12 @@ graph = PipelineGraph([
 
 infile = 'combined_sorted_ligands.csv.gz'
 
-ray_context = ray.init(num_cpus=12, num_gpus=1, include_dashboard=False)
+ray_context = ray.init(
+        address='local',
+        num_cpus=12,
+        num_gpus=1,
+        include_dashboard=False,
+)
 
 executor = RayStreamGraphExecutor(graph,
         generator=lambda: pd.read_csv(infile, chunksize=cpu_batch_size)
