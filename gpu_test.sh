@@ -14,5 +14,4 @@ export OPENBLAS_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1
 
-ray start --head --disable-usage-stats --num-cpus 12 --num-gpus 1
-python -u batch_test.py
+python -u batch_test.py &

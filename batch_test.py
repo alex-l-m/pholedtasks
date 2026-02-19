@@ -1,4 +1,5 @@
 import pandas as pd
+import ray
 from dplutils.pipeline import PipelineGraph
 from dplutils import cli
 from dplutils.pipeline.ray import RayStreamGraphExecutor
@@ -25,6 +26,8 @@ graph = PipelineGraph([
     ])
 
 infile = 'combined_sorted_ligands.csv.gz'
+
+ray_context = ray.init(num_cpus=12, num_gpus=1, include_dashboard=False)
 
 executor = RayStreamGraphExecutor(graph,
         generator=lambda: pd.read_csv(infile, chunksize=cpu_batch_size)
