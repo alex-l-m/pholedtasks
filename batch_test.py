@@ -13,7 +13,7 @@ finished_ligands = set()
 parquets = glob("*.parquet")
 if parquets:
     for pq in parquets:
-        df = pd.read_parquet(pq)
+        df = pd.read_parquet(pq, columns=["ligand_identifier"], engine="pyarrow")
         finished_ligands.update(df["ligand_identifier"])
 
 # Batch size for the fast tasks, to avoid execution being mostly
