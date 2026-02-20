@@ -12,6 +12,7 @@ dependencies = [
     "rdkit>=2025.9.4",
     "ray>=3",
     "setuptools<82",
+    "pandas>=3.0.1",
 ]
 
 [tool.uv.sources]
