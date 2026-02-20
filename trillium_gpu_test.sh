@@ -15,4 +15,4 @@ export OPENBLAS_NUM_THREADS=1
 export VECLIB_MAXIMUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1
 
-python -u batch_test.py &
+python -u batch_test.py
