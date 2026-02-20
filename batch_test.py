@@ -1,3 +1,4 @@
+from glob import glob
 import pandas as pd
 import ray
 from dplutils.pipeline import PipelineGraph
@@ -7,12 +8,22 @@ from geomscreen import embed_task, filter_task
 from bluephos.embed import ligand2homoleptic
 from bluephos.tasks.uma_energy import uma_energy_task
 
+# Make set of ligand identifiers for ligands that have already run
+finished_ligands = set()
+parquets = glob("*.parquet")
+if parquets:
+    for pq in parquets:
+        df = pd.read_parquet(pq)
+        finished_ligands.update(df["ligand_identifier"])
+
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
 cpu_batch_size = 32
 # Larger batch size for GPU tasks
 gpu_batch_size = 1024
 graph = PipelineGraph([
+    filter_task(lambda x: x not in finished_ligands,
+                "ligand_identifier"),
     embed_task(ligand2homoleptic,
         ("ligand_SMILES", "isomer", "ligand_identifier"),
         "initial_geom", num_cpus=1, batch_size=cpu_batch_size),
@@ -35,7 +46,7 @@ ray_context = ray.init(
 )
 
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv(infile, chunksize=cpu_batch_size)
+        generator=lambda: pd.read_csv(infile, chunksize=10000)
 )
 
 cli.cli_run(executor)
