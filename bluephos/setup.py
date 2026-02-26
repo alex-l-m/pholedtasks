@@ -5,7 +5,6 @@ from typing import Final
 from pathlib import Path
 from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
-import torch
 from fairchem.core import pretrained_mlip, FAIRChemCalculator
 from fairchem.core.units.mlip_unit.predict import BatchServerPredictUnit
 from fairchem.core.calculate import InferenceBatcher
