@@ -18,8 +18,8 @@ DEVICE = "cuda"
 
 @lru_cache(maxsize=1)
 def get_uma_batcher() -> InferenceBatcher:
-    predictor = pretrained_mlip.get_predict_unit("uma-s-1p1", device="cpu")
-    batcher = InferenceBatcher(predictor, concurrency_backend_options={'max_workers': 8})
+    predictor = pretrained_mlip.get_predict_unit(MODEL, device=DEVICE)
+    batcher = InferenceBatcher(predictor)
     return batcher
 
 def uma_setup(multiplicity: int, atoms: Atoms, predictor: BatchServerPredictUnit) -> None:
