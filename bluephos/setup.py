@@ -7,6 +7,7 @@ from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
 import torch
 from fairchem.core import pretrained_mlip, FAIRChemCalculator
+from fairchem.core.units.mlip_unit.predict import BatchServerPredictUnit
 from fairchem.core.calculate import InferenceBatcher
 
 # ----------------------------
@@ -16,28 +17,13 @@ from fairchem.core.calculate import InferenceBatcher
 MODEL = "uma-s-1p1"
 DEVICE = "cuda"
 
-# @lru_cache(maxsize=1)
-# def get_uma_predictor():
-#     # I only allocate 1 CPU to UMA jobs
-#     # Therefore, make sure it only uses one thread
-#     torch.set_num_threads(1)
-#     torch.set_num_interop_threads(1)
-#     predictor = pretrained_mlip.get_predict_unit(MODEL, device=DEVICE)
-#     return FAIRChemCalculator(predictor, task_name="omol")
-
 @lru_cache(maxsize=1)
 def get_uma_batcher() -> InferenceBatcher:
     predictor = pretrained_mlip.get_predict_unit("uma-s-1p1", device="cpu")
     batcher = InferenceBatcher(predictor, concurrency_backend_options={'max_workers': 8})
     return batcher
 
-#def uma_setup(multiplicity: int, atoms: Atoms) -> None:
-#    # Set multiplicity
-#    atoms.info["spin"] = multiplicity
-#    # Charge should already have been set during embedding
-#    atoms.calc = get_uma_predictor()
-
-def uma_batch_setup(multiplicity: int, atoms: Atoms, predictor: BatchServerPredictUnit) -> None:
+def uma_setup(multiplicity: int, atoms: Atoms, predictor: BatchServerPredictUnit) -> None:
     # Set multiplicity
     atoms.info["spin"] = multiplicity
     # Charge should already have been set during embedding
