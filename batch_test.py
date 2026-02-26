@@ -1,4 +1,3 @@
-import os
 from functools import partial
 from glob import glob
 import pandas as pd
@@ -10,8 +9,6 @@ from geomscreen import embed_task, fairchem_task
 from bluephos.embed import ligand2homoleptic
 from bluephos.action import energy
 from bluephos.setup import get_uma_batcher, uma_setup
-
-os.environ.setdefault("RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO", "0")
 
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
