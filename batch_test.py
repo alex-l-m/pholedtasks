@@ -65,7 +65,7 @@ graph = PipelineGraph([
         num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
     ])
 
-infile = 'combined_sorted_ligands.csv.gz'
+infile = 'nc_ligands_fac.csv.gz'
 
 ray_context = ray.init(
         address='local',
