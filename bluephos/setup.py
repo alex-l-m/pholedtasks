@@ -1,26 +1,15 @@
 import os
 import socket
-from functools import lru_cache
 from typing import Final
 from pathlib import Path
 from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
 from fairchem.core import pretrained_mlip, FAIRChemCalculator
 from fairchem.core.units.mlip_unit.predict import BatchServerPredictUnit
-from fairchem.core.calculate import InferenceBatcher
 
 # ----------------------------
 # UMA
 # ----------------------------
-
-MODEL = "uma-s-1p1"
-DEVICE = "cuda"
-
-@lru_cache(maxsize=1)
-def get_uma_batcher() -> InferenceBatcher:
-    predictor = pretrained_mlip.get_predict_unit(MODEL, device=DEVICE)
-    batcher = InferenceBatcher(predictor)
-    return batcher
 
 def uma_setup(multiplicity: int, atoms: Atoms, predictor: BatchServerPredictUnit) -> None:
     # Set multiplicity
