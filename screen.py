@@ -18,7 +18,7 @@ from bluephos.setup import MODEL, get_validator_predict_unit, uma_setup
 intercept = 0.919066657989799
 slope = 0.516870287753789
 
-loose_energy_cutoff = 2.4
+loose_energy_cutoff = 2.6
 energy_cutoff = 2.8
 
 # Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
