@@ -17,4 +17,4 @@ export NUMEXPR_NUM_THREADS=1
 
 export RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
 
-python -u batch_test.py
+python -u screen.py
