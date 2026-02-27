@@ -13,7 +13,7 @@ Instead:
    tasks. These tasks connect to the Serve app and feed it batched requests.
 """
 
-from functools import lru_cache, partial
+from functools import partial
 
 import pandas as pd
 import ray
@@ -27,18 +27,7 @@ from geomscreen import embed_task, fairchem_task, start_fairchem_batch_server
 
 from bluephos.embed import ligand2homoleptic
 from bluephos.action import energy
-from bluephos.setup import uma_setup
-
-MODEL = "uma-s-1p1"
-
-
-@lru_cache(maxsize=1)
-def get_validator_predict_unit():
-    """Local CPU predict unit used only for FAIRChem's validation.
-
-    All *inference* runs through the Ray Serve batch server (GPU).
-    """
-    return pretrained_mlip.get_predict_unit(MODEL, device="cpu")
+from bluephos.setup import uma_setup, MODEL, get_validator_predict_unit
 
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
