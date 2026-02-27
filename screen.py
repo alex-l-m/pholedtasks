@@ -24,9 +24,10 @@ energy_cutoff = 2.8
 # Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
 B = 32
 
-# Not sure what this does; I think it should be matched to Serve
-# replica num cpus?
-client_max_workers = 8
+# Threads for ThreadPoolExecutor in the FAIRChem tasks
+# All the task does is submit stuff to a Serve replica, so does
+# it actually need any parallelization?
+client_max_workers = 1
 
 
 # Name of the Ray Serve deployment created by start_fairchem_batch_server().
