@@ -5,4 +5,4 @@ import pandas as pd
 
 inpaths = glob('*.parquet')
 
-pd.concat(pd.read_parquet(inpath) for inpath in inpaths).to_csv('out.csv', index=False)
+pd.concat(pd.read_parquet(inpath, columns=['ligand_identifier', 'isomer', 'unoptimized_uma_ground_energy', 'unoptimized_uma_triplet_energy'], engine='pyarrow') for inpath in inpaths).to_csv('out.csv.gz', index=False)
