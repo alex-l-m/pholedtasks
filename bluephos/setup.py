@@ -1,27 +1,19 @@
 import os
 import socket
+from typing import Any
 from typing import Final
 from pathlib import Path
-from functools import lru_cache
 from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
-from fairchem.core import pretrained_mlip, FAIRChemCalculator
-from fairchem.core.units.mlip_unit.predict import BatchServerPredictUnit
+from fairchem.core import FAIRChemCalculator
 
 # ----------------------------
 # UMA
 # ----------------------------
 
 MODEL = "uma-s-1p1"
-@lru_cache(maxsize=1)
-def get_validator_predict_unit():
-    """Local CPU predict unit used only for FAIRChem's validation.
 
-    All *inference* runs through the Ray Serve batch server (GPU).
-    """
-    return pretrained_mlip.get_predict_unit(MODEL, device="cpu")
-
-def uma_setup(multiplicity: int, atoms: Atoms, predictor: BatchServerPredictUnit) -> None:
+def uma_setup(multiplicity: int, atoms: Atoms, predictor: Any) -> None:
     # Set multiplicity
     atoms.info["spin"] = multiplicity
     # Charge should already have been set during embedding

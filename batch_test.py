@@ -9,8 +9,8 @@ Instead:
 
 1) Start a Ray Serve batching server once (driver-side) using
    `geomscreen.start_fairchem_batch_server(...)`. This reserves the GPU.
-2) Use `geomscreen.fairchem_task(..., validator=..., server=...)` for pipeline
-   tasks. These tasks connect to the Serve app and feed it batched requests.
+2) Use `geomscreen.fairchem_task(..., server=...)` for pipeline tasks.
+   These tasks connect to the Serve app and feed it batched requests.
 """
 
 from functools import partial
@@ -27,7 +27,7 @@ from geomscreen import embed_task, fairchem_task, start_fairchem_batch_server
 
 from bluephos.embed import ligand2homoleptic
 from bluephos.action import energy
-from bluephos.setup import uma_setup, MODEL, get_validator_predict_unit
+from bluephos.setup import MODEL, uma_setup
 
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
@@ -50,7 +50,6 @@ graph = PipelineGraph([
     fairchem_task(
         (partial(uma_setup, 1), energy),
         "initial_geom", "unoptimized_uma_ground_energy",
-        validator=get_validator_predict_unit,
         server=SERVER_NAME,
         # Bound per-worker concurrency feeding the batch server.
         # Default is min(os.cpu_count(), 16); on shared nodes that can oversubscribe.
@@ -59,7 +58,6 @@ graph = PipelineGraph([
     fairchem_task(
         (partial(uma_setup, 3), energy),
         "initial_geom", "unoptimized_uma_triplet_energy",
-        validator=get_validator_predict_unit,
         server=SERVER_NAME,
         client_max_workers=8,
         num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),

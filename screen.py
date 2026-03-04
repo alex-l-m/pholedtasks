@@ -12,7 +12,7 @@ from geomscreen import embed_task, fairchem_task, start_fairchem_batch_server, t
 
 from bluephos.action import energy, optimize_geometry
 from bluephos.embed import ligand2homoleptic
-from bluephos.setup import MODEL, get_validator_predict_unit, uma_setup
+from bluephos.setup import MODEL, uma_setup
 
 # Adjustment: exp_emission = 0.919066657989799 + 0.516870287753789 * opt_st_gap
 intercept = 0.919066657989799
@@ -78,7 +78,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 1), energy),
             "initial_geom",
             "unoptimized_uma_ground_energy",
-            validator=get_validator_predict_unit,
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
@@ -89,7 +88,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 3), energy),
             "initial_geom",
             "unoptimized_uma_triplet_energy",
-            validator=get_validator_predict_unit,
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
@@ -103,7 +101,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 3), optimize_geometry),
             "initial_geom",
             "uma_optimized_geom",
-            validator=get_validator_predict_unit,
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
@@ -114,7 +111,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 1), energy),
             "uma_optimized_geom",
             "optimized_uma_ground_energy",
-            validator=get_validator_predict_unit,
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
@@ -125,7 +121,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 3), energy),
             "uma_optimized_geom",
             "optimized_uma_triplet_energy",
-            validator=get_validator_predict_unit,
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
