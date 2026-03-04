@@ -1,10 +1,10 @@
 #!/bin/bash
 #SBATCH --job-name=ir-ray
 #SBATCH --nodes=1
-#SBATCH --gpus-per-node=1
+#SBATCH --gpus-per-node=4
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=24
-#SBATCH --time=02:00:00
+#SBATCH --cpus-per-task=96
+#SBATCH --time=00:30:00
 #SBATCH --partition=debug
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6
 source .venv/bin/activate
