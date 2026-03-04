@@ -31,11 +31,11 @@ from bluephos.setup import uma_setup, MODEL, get_validator_predict_unit
 
 # Batch size for the fast tasks, to avoid execution being mostly
 # task setup overhead
-cpu_batch_size = 1024
+cpu_batch_size = 32
 # Batch size for GPU-side tasks.
 # This mainly controls Ray task granularity; the Serve batch server aggregates
 # per-row inference calls across workers.
-gpu_batch_size = 1024
+gpu_batch_size = 32
 
 SERVER_NAME = "predict-server"
 
@@ -69,8 +69,8 @@ infile = 'nc_ligands_fac.csv.gz'
 
 ray_context = ray.init(
         address='local',
-        num_cpus=24,
-        num_gpus=1,
+        num_cpus=96,
+        num_gpus=4,
         include_dashboard=False,
 )
 
@@ -79,9 +79,10 @@ gpu_predict_unit = pretrained_mlip.get_predict_unit(MODEL, device="cuda")
 start_fairchem_batch_server(
     gpu_predict_unit,
     server=SERVER_NAME,
+    max_batch_size=512,
     serve_cpus=8,
     serve_gpus=1,
-    max_batch_size=512,
+    num_replicas=4,
     batch_wait_timeout_s=0.1,
 )
 
