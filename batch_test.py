@@ -27,6 +27,7 @@ from geomscreen import embed_task, fairchem_task, start_fairchem_batch_server
 
 from bluephos.embed import ligand2homoleptic
 from bluephos.action import energy
+from bluephos.action import energy, geometry_energy
 from bluephos.setup import MODEL, uma_setup
 
 # Batch size for the fast tasks, to avoid execution being mostly
@@ -58,6 +59,20 @@ graph = PipelineGraph([
     fairchem_task(
         (partial(uma_setup, 3), energy),
         "initial_geom", "unoptimized_uma_triplet_energy",
+        server=SERVER_NAME,
+        client_max_workers=16,
+        num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
+    # Optimize geometry in the triplet state, and energy
+    fairchem_task(
+        (partial(uma_setup, 3), geometry_energy),
+        "initial_geom", ("uma_geometry", "optimized_uma_triplet_energy"),
+        server=SERVER_NAME,
+        client_max_workers=16,
+        num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
+    # Ground state energy in the optimized geometry
+    fairchem_task(
+        (partial(uma_setup, 1), energy),
+        "uma_geometry", "optimized_uma_ground_energy",
         server=SERVER_NAME,
         client_max_workers=16,
         num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
