@@ -55,7 +55,7 @@ def test_octahedral_embed(inpath: str, mol_id: str, charge: int, isomer: str) ->
     from rdkit.Chem.rdmolfiles import MolFromMol2File
     from rdkit.Chem.rdmolops import AddHs
     from octahedral_embed import ligate, octahedral_embed, make_bonds_dative
-    rdkit_mol_raw = MolFromMol2File(inpath)
+    rdkit_mol_raw = MolFromMol2File(inpath, removeHs = False)
     assert rdkit_mol_raw is not None
     tris = make_bonds_dative(rdkit_mol_raw)
 
