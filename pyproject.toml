@@ -10,13 +10,12 @@ dependencies = [
     "geomscreen",
     "octahedral-embed",
     "rdkit>=2025.9.4",
-    "ray>=3",
+    "ray>=2.54",
     "setuptools<82",
     "pandas>=3.0.1",
 ]
 
 [tool.uv.sources]
-ray = { url = "https://s3-us-west-2.amazonaws.com/ray-wheels/latest/ray-3.0.0.dev0-cp311-cp311-manylinux2014_x86_64.whl" }
 geomscreen = { path = "/scratch/alexlm/geomscreen", editable = true }
 octahedral-embed = { path = "/scratch/alexlm/octahedral-embed", editable = true }
 
