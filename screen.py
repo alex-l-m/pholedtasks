@@ -25,9 +25,7 @@ energy_cutoff = 2.8
 B = 32
 
 # Threads for ThreadPoolExecutor in the FAIRChem tasks
-# All the task does is submit stuff to a Serve replica, so does
-# it actually need any parallelization?
-client_max_workers = 1
+client_max_workers = 16
 
 
 # Name of the Ray Serve deployment created by start_fairchem_batch_server().

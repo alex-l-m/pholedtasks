@@ -53,13 +53,13 @@ graph = PipelineGraph([
         server=SERVER_NAME,
         # Bound per-worker concurrency feeding the batch server.
         # Default is min(os.cpu_count(), 16); on shared nodes that can oversubscribe.
-        client_max_workers=8,
+        client_max_workers=16,
         num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
     fairchem_task(
         (partial(uma_setup, 3), energy),
         "initial_geom", "unoptimized_uma_triplet_energy",
         server=SERVER_NAME,
-        client_max_workers=8,
+        client_max_workers=16,
         num_cpus=1, num_gpus=0, batch_size=gpu_batch_size),
     ])
 
