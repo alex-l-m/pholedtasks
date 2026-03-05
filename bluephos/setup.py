@@ -1,3 +1,4 @@
+from functools import lru_cache
 import os
 import socket
 from typing import Any
@@ -5,7 +6,8 @@ from typing import Final
 from pathlib import Path
 from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
-from fairchem.core import FAIRChemCalculator
+import torch
+from fairchem.core import FAIRChemCalculator, pretrained_mlip
 
 # ----------------------------
 # UMA
@@ -14,10 +16,27 @@ from fairchem.core import FAIRChemCalculator
 MODEL = "uma-s-1p1"
 
 def uma_setup(multiplicity: int, atoms: Atoms, predictor: Any) -> None:
+    '''Setup function for UMA in batch mode on GPU'''
     # Set multiplicity
     atoms.info["spin"] = multiplicity
     # Charge should already have been set during embedding
     atoms.calc = FAIRChemCalculator(predictor, task_name="omol")
+
+@lru_cache(maxsize=1)
+def get_uma_predictor():
+    # I only allocate 1 CPU to UMA jobs
+    # Therefore, make sure it only uses one thread
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
+    predictor = pretrained_mlip.get_predict_unit(MODEL, device="cpu")
+    return FAIRChemCalculator(predictor, task_name="omol")
+
+def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
+    '''Setup function for UMA on CPU without bacthing'''
+    # Set multiplicity
+    atoms.info["spin"] = multiplicity
+    # Charge should already have been set during embedding
+    atoms.calc = get_uma_predictor()
 
 # ----------------------------
 # ORCA

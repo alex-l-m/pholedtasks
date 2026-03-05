@@ -5,10 +5,9 @@
 #SBATCH --ntasks-per-node=192
 #SBATCH --cpus-per-task=1
 #SBATCH --exclusive
-#SBATCH --partition=debug
-#SBATCH --time=00:30:00
+#SBATCH --time=03:00:00
 
-module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 orca/6.1.1
+module load StdEnv/2023 gcc/12.3 openmpi/4.1.5
 
 source .venv/bin/activate
 

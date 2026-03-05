@@ -50,18 +50,16 @@ def ligand2homoleptic(smiles: str, isomer: Literal["fac", "mer"], ligand_id: str
 
     return ase_mol
 
-def test_octahedral_embed(inpath: str, mol_id: str, charge: int) -> Atoms:
+def test_octahedral_embed(inpath: str, mol_id: str, charge: int, isomer: str) -> Atoms:
     '''Load from mol2, but then throw away the geometry and use octahedral_embed'''
     from rdkit.Chem.rdmolfiles import MolFromMol2File
     from rdkit.Chem.rdmolops import AddHs
     from octahedral_embed import ligate, octahedral_embed, make_bonds_dative
-    rdkit_mol_raw = MolFromMol2File(inpath, sanitize=False, removeHs=False, cleanupSubstructures=False)
+    rdkit_mol_raw = MolFromMol2File(inpath)
     assert rdkit_mol_raw is not None
     tris = make_bonds_dative(rdkit_mol_raw)
 
-    # I don't actually have a good way of determining the isomer at the moment
-    # so just picking one, which may be wrong
-    isomer = 'fac'
+    assert isomer == 'fac' or isomer == 'mer'
 
     octahedral_embed(tris, isomer=isomer)
 
