@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "ase>=3.27.0",
-    "fairchem-core>=2.13.0",
+    "fairchem-core>=2.16.0",
     "geomscreen",
     "octahedral-embed",
     "rdkit>=2025.9.4",

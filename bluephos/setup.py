@@ -13,7 +13,7 @@ from fairchem.core import FAIRChemCalculator, pretrained_mlip
 # UMA
 # ----------------------------
 
-MODEL = "uma-s-1p1"
+MODEL = "uma-s-1p2"
 
 def uma_setup(multiplicity: int, atoms: Atoms, predictor: Any) -> None:
     '''Setup function for UMA in batch mode on GPU'''
