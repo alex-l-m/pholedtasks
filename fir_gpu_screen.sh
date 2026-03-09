@@ -5,6 +5,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=48
 #SBATCH --time=00:30:00
+#SBATCH --exclusive
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6
 source .venv/bin/activate
 
