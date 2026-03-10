@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from functools import partial
 
 import pandas as pd
@@ -163,9 +165,27 @@ start_fairchem_batch_server(
     batch_wait_timeout_s=0.1,
 )
 
+KEY_COLS = ["ligand_SMILES", "isomer", "ligand_identifier"]
+OUTDIR = "."
+
+def emitted_keys() -> set[tuple]:
+    seen = set()
+    for task in graph.sink_tasks:
+        for path in Path(OUTDIR).glob(f"task={task.name}/*.parquet"):
+            seen.update(pd.read_parquet(path, columns=KEY_COLS).itertuples(index=False, name=None))
+    return seen
+
+
+def unseen_input():
+    seen = emitted_keys()
+    for df in pd.read_csv(infile, chunksize=B):
+        keep = [key not in seen for key in df[KEY_COLS].itertuples(index=False, name=None)]
+        if any(keep):
+            yield df.loc[keep].copy()
+
+
 executor = RayStreamGraphExecutor(
     graph,
-    generator=lambda: pd.read_csv(infile, chunksize=B),
+    generator=unseen_input,
 )
-
 cli.cli_run(executor)
