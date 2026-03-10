@@ -143,7 +143,7 @@ graph = PipelineGraph(
 graph.add_edge(unopt_gap_task, unopt_lt)
 graph.add_edge(opt_gap_task, opt_lt)
 
-infile = 'nc_ligands_fac.csv.gz'
+infile = 'combined_sorted_ligands.csv.gz'
 
 # Ray must be initialized before starting the Serve batch server.
 ray.init(
