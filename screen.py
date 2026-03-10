@@ -14,11 +14,18 @@ from bluephos.action import energy, optimize_geometry
 from bluephos.embed import ligand2homoleptic
 from bluephos.setup import MODEL, uma_setup
 
-# Adjustment: exp_emission = 0.919066657989799 + 0.516870287753789 * opt_st_gap
-intercept = 0.919066657989799
-slope = 0.516870287753789
+# Adjustment: exp_emission = intercept + slope * opt_st_gap
+intercept = 0.8793642628311716
+slope = 0.5431927184560211
 
-loose_energy_cutoff = 2.6
+# Same adjustment but for the unoptimized results
+unopt_intercept = 0.48455308732580143
+unopt_slope = 0.6593477051199103
+
+# Energy cutoffs for the fast and slow UMA filtering steps Based
+# on preliminary testing, even if I set them the same, I should
+# keep an acceptable fraction of the target molecules
+loose_energy_cutoff = 2.8
 energy_cutoff = 2.8
 
 # Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
@@ -34,7 +41,7 @@ SERVER_NAME = "predict-server"
 
 def unopt_gap(df: pd.DataFrame) -> pd.DataFrame:
     unadjusted_gap = df["unoptimized_uma_triplet_energy"] - df["unoptimized_uma_ground_energy"]
-    gap = intercept + slope * unadjusted_gap
+    gap = unopt_intercept + unopt_slope * unadjusted_gap
     df["unoptimized_uma_gap"] = gap
     return df
 
