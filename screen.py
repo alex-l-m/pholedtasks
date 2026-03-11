@@ -145,14 +145,6 @@ graph.add_edge(opt_gap_task, opt_lt)
 
 infile = 'combined_sorted_ligands.csv.gz'
 
-# Ray must be initialized before starting the Serve batch server.
-ray.init(
-    address='local',
-    num_cpus=96,
-    num_gpus=4,
-    include_dashboard=False,
-)
-
 # Start the FAIRChem Ray Serve batch server once (reserves the GPU).
 gpu_predict_unit = pretrained_mlip.get_predict_unit(MODEL, device="cuda")
 start_fairchem_batch_server(
@@ -160,7 +152,7 @@ start_fairchem_batch_server(
     server=SERVER_NAME,
     serve_cpus=8,
     serve_gpus=1,
-    num_replicas=4,
+    num_replicas=2*4,
     max_batch_size=512,
     batch_wait_timeout_s=0.1,
 )
