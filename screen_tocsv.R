@@ -2,7 +2,9 @@
 
 # Make a .csv.gz file out of all of the screen.py parquets in task=* subdirectories.
 # Keep identifiers, the task folder name, gap columns, and geometry/energy
-# status+error metadata. This version uses DuckDB to handle schema evolution.
+# status+error metadata. Multi-output geomscreen tasks key bookkeeping columns
+# by the joined output-column name, e.g.
+# uma_optimized_geom__optimized_uma_triplet_energy_status/error.
 
 suppressPackageStartupMessages(library(DBI))
 suppressPackageStartupMessages(library(duckdb))
@@ -34,12 +36,10 @@ SELECT
   CAST(NULL AS VARCHAR) AS unoptimized_uma_triplet_energy_status,
   CAST(NULL AS VARCHAR) AS unoptimized_uma_triplet_energy_error,
   CAST(NULL AS DOUBLE) AS unoptimized_uma_gap,
-  CAST(NULL AS VARCHAR) AS uma_optimized_geom_status,
-  CAST(NULL AS VARCHAR) AS uma_optimized_geom_error,
+  CAST(NULL AS VARCHAR) AS uma_optimized_geom__optimized_uma_triplet_energy_status,
+  CAST(NULL AS VARCHAR) AS uma_optimized_geom__optimized_uma_triplet_energy_error,
   CAST(NULL AS VARCHAR) AS optimized_uma_ground_energy_status,
   CAST(NULL AS VARCHAR) AS optimized_uma_ground_energy_error,
-  CAST(NULL AS VARCHAR) AS optimized_uma_triplet_energy_status,
-  CAST(NULL AS VARCHAR) AS optimized_uma_triplet_energy_error,
   CAST(NULL AS DOUBLE) AS optimized_uma_gap
 WHERE FALSE
 "
@@ -78,12 +78,10 @@ query_body <- if (length(inpaths) == 0L) {
     "  CAST(unoptimized_uma_triplet_energy_status AS VARCHAR) AS unoptimized_uma_triplet_energy_status,",
     "  CAST(unoptimized_uma_triplet_energy_error AS VARCHAR) AS unoptimized_uma_triplet_energy_error,",
     "  CAST(unoptimized_uma_gap AS DOUBLE) AS unoptimized_uma_gap,",
-    "  CAST(uma_optimized_geom_status AS VARCHAR) AS uma_optimized_geom_status,",
-    "  CAST(uma_optimized_geom_error AS VARCHAR) AS uma_optimized_geom_error,",
+    "  CAST(uma_optimized_geom__optimized_uma_triplet_energy_status AS VARCHAR) AS uma_optimized_geom__optimized_uma_triplet_energy_status,",
+    "  CAST(uma_optimized_geom__optimized_uma_triplet_energy_error AS VARCHAR) AS uma_optimized_geom__optimized_uma_triplet_energy_error,",
     "  CAST(optimized_uma_ground_energy_status AS VARCHAR) AS optimized_uma_ground_energy_status,",
     "  CAST(optimized_uma_ground_energy_error AS VARCHAR) AS optimized_uma_ground_energy_error,",
-    "  CAST(optimized_uma_triplet_energy_status AS VARCHAR) AS optimized_uma_triplet_energy_status,",
-    "  CAST(optimized_uma_triplet_energy_error AS VARCHAR) AS optimized_uma_triplet_energy_error,",
     "  CAST(optimized_uma_gap AS DOUBLE) AS optimized_uma_gap",
     "FROM stacked",
     "ORDER BY ligand_identifier, isomer, source_task"
