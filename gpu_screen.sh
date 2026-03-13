@@ -12,7 +12,6 @@ set -euo pipefail
 
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6
 
-# Optional for commands run directly in this batch script.
 source "$SLURM_SUBMIT_DIR/.venv/bin/activate"
 
 export OMP_NUM_THREADS=1
@@ -38,28 +37,21 @@ echo "Head: $head_node"
 echo "ip_head: $ip_head"
 echo "CPUS_PER_NODE: $CPUS_PER_NODE"
 
+export RAY_TMP_DIR="${SLURM_TMPDIR:-/scratch/$USER/ray/$SLURM_JOB_ID}"
+mkdir -p "$RAY_TMP_DIR"
+
 srun --export=ALL --nodes="$SLURM_JOB_NUM_NODES" --ntasks="$SLURM_JOB_NUM_NODES" \
   bash -c '
     set -euo pipefail
-
-    # This is the important part: activate the same venv again on each task.
     source "$SLURM_SUBMIT_DIR/.venv/bin/activate"
-
-    # Keep Ray off /tmp/ray.
-    node_tmp="${SLURM_TMPDIR:-/scratch/$USER/ray/$SLURM_JOB_ID/$SLURMD_NODENAME}"
-    mkdir -p "$node_tmp"
-
-    echo "== $SLURMD_NODENAME =="
-    echo "ray path: $(which ray)"
-    ray --version
-    python -c "import ray; print(\"python ray:\", ray.__version__)"
+    mkdir -p "$RAY_TMP_DIR"
 
     exec ray symmetric-run \
       --address "$RAY_ADDRESS" \
       --min-nodes "$SLURM_JOB_NUM_NODES" \
       --num-cpus "$CPUS_PER_NODE" \
       --num-gpus "$GPUS_PER_NODE" \
-      --temp-dir "$node_tmp" \
+      --temp-dir "$RAY_TMP_DIR" \
       -- \
       python -u "$SLURM_SUBMIT_DIR/screen.py"
   '
