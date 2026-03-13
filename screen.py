@@ -10,7 +10,7 @@ from dplutils import cli
 from dplutils.pipeline import PipelineGraph, PipelineTask
 from dplutils.pipeline.ray import RayStreamGraphExecutor
 
-from geomscreen import embed_task, fairchem_task, ge_task, start_fairchem_batch_server
+from geomscreen import embed_task, fairchem_task, geometry_energy, ge_task, start_fairchem_batch_server
 
 from bluephos.action import energy, optimize_geometry
 from bluephos.embed import ligand2homoleptic
@@ -106,9 +106,10 @@ graph = PipelineGraph(
         unopt_ge,
         # Optimize in the triplet geometry to estimate a vertical excitation energy.
         fairchem_task(
-            (partial(uma_setup, 3), optimize_geometry),
+            (partial(uma_setup, 3), geometry_energy),
             "initial_geom",
-            "uma_optimized_geom",
+            ("uma_optimized_geom",
+             "optimized_uma_triplet_energy"),
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
@@ -119,16 +120,6 @@ graph = PipelineGraph(
             (partial(uma_setup, 1), energy),
             "uma_optimized_geom",
             "optimized_uma_ground_energy",
-            server=SERVER_NAME,
-            client_max_workers=client_max_workers,
-            num_cpus=1,
-            num_gpus=0,
-            batch_size=B,
-        ),
-        fairchem_task(
-            (partial(uma_setup, 3), energy),
-            "uma_optimized_geom",
-            "optimized_uma_triplet_energy",
             server=SERVER_NAME,
             client_max_workers=client_max_workers,
             num_cpus=1,
