@@ -4,6 +4,7 @@
 #SBATCH --gpus-per-node=4
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=96
+#SBATCH --exclusive
 #SBATCH --time=00:15:00
 #SBATCH --partition=debug
 
