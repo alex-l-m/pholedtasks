@@ -10,7 +10,7 @@ from dplutils import cli
 from dplutils.pipeline import PipelineGraph, PipelineTask
 from dplutils.pipeline.ray import RayStreamGraphExecutor
 
-from geomscreen import embed_task, fairchem_task, start_fairchem_batch_server, threshold_task
+from geomscreen import embed_task, fairchem_task, ge_task, start_fairchem_batch_server
 
 from bluephos.action import energy, optimize_geometry
 from bluephos.embed import ligand2homoleptic
@@ -61,12 +61,13 @@ def opt_gap(df: pd.DataFrame) -> pd.DataFrame:
 opt_gap_task = PipelineTask("optimized_uma_gap", opt_gap, batch_size=B)
 
 
-# - "ge" branch (keep_lower_than=False) continues the screening
-# - "lt" branch captures filtered-out rows so they still get written out
-unopt_ge = threshold_task("unoptimized_uma_gap", loose_energy_cutoff, keep_lower_than=False)
-unopt_lt = threshold_task("unoptimized_uma_gap", loose_energy_cutoff, keep_lower_than=True)
-opt_ge = threshold_task("optimized_uma_gap", energy_cutoff, keep_lower_than=False)
-opt_lt = threshold_task("optimized_uma_gap", energy_cutoff, keep_lower_than=True)
+# Use the same comparison for both branches. The filter_in=False branch is
+# the exact complement of the passing branch, so rows with low or missing gaps
+# are still written out to terminal sinks and never continue screening.
+unopt_ge = ge_task("unoptimized_uma_gap", loose_energy_cutoff, filter_in=True)
+unopt_not_ge = ge_task("unoptimized_uma_gap", loose_energy_cutoff, filter_in=False)
+opt_ge = ge_task("optimized_uma_gap", energy_cutoff, filter_in=True)
+opt_not_ge = ge_task("optimized_uma_gap", energy_cutoff, filter_in=False)
 
 graph = PipelineGraph(
     [
@@ -139,9 +140,9 @@ graph = PipelineGraph(
     ]
 )
 
-# Keep filtered-out rows (low gap) as terminal branches.
-graph.add_edge(unopt_gap_task, unopt_lt)
-graph.add_edge(opt_gap_task, opt_lt)
+# Keep the exact complements of the passing branches as terminal sinks.
+graph.add_edge(unopt_gap_task, unopt_not_ge)
+graph.add_edge(opt_gap_task, opt_not_ge)
 
 infile = 'combined_sorted_ligands.csv.gz'
 
