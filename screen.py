@@ -10,9 +10,9 @@ from dplutils import cli
 from dplutils.pipeline import PipelineGraph, PipelineTask
 from dplutils.pipeline.ray import RayStreamGraphExecutor
 
-from geomscreen import embed_task, fairchem_task, geometry_energy, ge_task, start_fairchem_batch_server
+from geomscreen import embed_task, fairchem_task, ge_task, start_fairchem_batch_server
 
-from bluephos.action import energy, optimize_geometry
+from bluephos.action import energy, geometry_energy
 from bluephos.embed import ligand2homoleptic
 from bluephos.setup import MODEL, uma_setup
 
