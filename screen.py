@@ -31,7 +31,7 @@ loose_energy_cutoff = 2.8
 energy_cutoff = 2.8
 
 # Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
-B = 32
+B = 1024
 
 # Threads for ThreadPoolExecutor in the FAIRChem tasks
 client_max_workers = 16
@@ -156,8 +156,8 @@ start_fairchem_batch_server(
     serve_cpus=8,
     serve_gpus=1,
     num_replicas=2*4,
-    max_batch_size=512,
-    batch_wait_timeout_s=0.1,
+    max_batch_size=1024,
+    batch_wait_timeout_s=0.01,
 )
 
 KEY_COLS = ["ligand_SMILES", "isomer", "ligand_identifier"]
