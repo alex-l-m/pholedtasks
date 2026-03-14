@@ -1,9 +1,9 @@
 #!/usr/bin/env Rscript
 
-# Make a .csv.gz file out of all of the screen.py parquets in task=* subdirectories.
-# Keep identifiers, the task folder name, and geometry/energy
-# status+error metadata. Multi-output geomscreen tasks key bookkeeping columns
-# by the joined output-column name, e.g.
+# Make a .csv.gz file out of all of the screen.py parquets in the working
+# directory. Keep identifiers and geometry/energy status+error metadata.
+# Multi-output geomscreen tasks key bookkeeping columns by the joined
+# output-column name, e.g.
 # uma_optimized_geom__optimized_uma_triplet_energy_status/error.
 
 suppressPackageStartupMessages(library(DBI))
@@ -28,7 +28,6 @@ SELECT
   CAST(NULL AS VARCHAR) AS ligand_SMILES,
   CAST(NULL AS VARCHAR) AS ligand_identifier,
   CAST(NULL AS VARCHAR) AS isomer,
-  CAST(NULL AS VARCHAR) AS source_task,
   CAST(NULL AS VARCHAR) AS initial_geom_status,
   CAST(NULL AS VARCHAR) AS initial_geom_error,
   CAST(NULL AS VARCHAR) AS unoptimized_uma_ground_energy_status,
@@ -59,7 +58,7 @@ query_body <- if (length(inpaths) == 0L) {
     "      ELSE 'task=' || CAST(task AS VARCHAR)",
     "    END AS source_task",
     "  FROM read_parquet(",
-    "    'task=*/*.parquet',",
+    "    '*.parquet',",
     "    union_by_name = true,",
     "    hive_partitioning = true",
     "  )",
@@ -68,7 +67,6 @@ query_body <- if (length(inpaths) == 0L) {
     "  CAST(ligand_SMILES AS VARCHAR) AS ligand_SMILES,",
     "  CAST(ligand_identifier AS VARCHAR) AS ligand_identifier,",
     "  CAST(isomer AS VARCHAR) AS isomer,",
-    "  CAST(source_task AS VARCHAR) AS source_task,",
     "  CAST(initial_geom_status AS VARCHAR) AS initial_geom_status,",
     "  CAST(initial_geom_error AS VARCHAR) AS initial_geom_error,",
     "  CAST(unoptimized_uma_ground_energy_status AS VARCHAR) AS unoptimized_uma_ground_energy_status,",
@@ -80,7 +78,7 @@ query_body <- if (length(inpaths) == 0L) {
     "  CAST(optimized_uma_ground_energy_status AS VARCHAR) AS optimized_uma_ground_energy_status,",
     "  CAST(optimized_uma_ground_energy_error AS VARCHAR) AS optimized_uma_ground_energy_error,",
     "FROM stacked",
-    "ORDER BY ligand_identifier, isomer, source_task"
+    "ORDER BY ligand_identifier, isomer"
   )
 }
 
