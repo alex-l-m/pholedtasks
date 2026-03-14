@@ -97,7 +97,7 @@ start_fairchem_batch_server(
     serve_cpus=8,
     serve_gpus=1,
     num_replicas=2*4,
-    max_batch_size=1024,
+    max_batch_size=512,
     batch_wait_timeout_s=0.01,
 )
 
