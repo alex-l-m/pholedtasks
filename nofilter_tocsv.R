@@ -9,7 +9,7 @@
 suppressPackageStartupMessages(library(DBI))
 suppressPackageStartupMessages(library(duckdb))
 
-inpaths <- sort(Sys.glob("task=*/*.parquet"))
+inpaths <- sort(Sys.glob("*.parquet"))
 outpath <- "gpu-screen-pipeline-out.csv.gz"
 
 sql_quote <- function(x) {
