@@ -1,8 +1,12 @@
 from ase import Atoms
 from typing import Literal
+from octahedral_embed import octahedral_embed
+from rdkit.Chem.rdmolfiles import MolFromMol2File, MolFromSmiles
+from octahedral_embed.construction import ligate, make_bonds_dative
+from rdkit.Chem.rdmolops import AddHs
+
 
 def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
-    from rdkit.Chem.rdmolfiles import MolFromMol2File
     rdkit_mol = MolFromMol2File(inpath, sanitize=False, removeHs=False, cleanupSubstructures=False)
     assert rdkit_mol is not None
 
@@ -22,10 +26,6 @@ def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     return ase_mol
 
 def ligand2homoleptic(smiles: str, isomer: Literal["fac", "mer"], ligand_id: str) -> Atoms:
-    from rdkit.Chem.rdmolops import AddHs
-    from rdkit.Chem.rdmolfiles import MolFromSmiles
-    from octahedral_embed import ligate, octahedral_embed
-
     ligand = MolFromSmiles(smiles)
     assert ligand is not None
 
@@ -52,9 +52,6 @@ def ligand2homoleptic(smiles: str, isomer: Literal["fac", "mer"], ligand_id: str
 
 def test_octahedral_embed(inpath: str, mol_id: str, charge: int, isomer: str) -> Atoms:
     '''Load from mol2, but then throw away the geometry and use octahedral_embed'''
-    from rdkit.Chem.rdmolfiles import MolFromMol2File
-    from rdkit.Chem.rdmolops import AddHs
-    from octahedral_embed import ligate, octahedral_embed, make_bonds_dative
     rdkit_mol_raw = MolFromMol2File(inpath, removeHs = False)
     assert rdkit_mol_raw is not None
     tris = make_bonds_dative(rdkit_mol_raw)
