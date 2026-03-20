@@ -22,10 +22,10 @@ graph = PipelineGraph([
     ase_task((partial(uma_cpu_setup, 1), energy), "embed_geom", "unoptimized_embed_uma_ground_energy", num_cpus=1, batch_size=B),
     ase_task((partial(uma_cpu_setup, 3), energy), "embed_geom", "unoptimized_embed_uma_triplet_energy", num_cpus=1, batch_size=B),
     # Optimize in the triplet geometry to estimate a vertical excitation energy
-    ase_task((partial(uma_cpu_setup, 3), geometry_energy), "crystal_geom", ("crystal_optimized_geom", "crystal_optimized_triplet_energy"), num_cpus=8, batch_size=1),
-    ase_task((partial(uma_cpu_setup, 3), geometry_energy), "embed_geom", ("embed_optimized_geom", "embed_optimized_triplet_energy"), num_cpus=8, batch_size=1),
-    ase_task((partial(uma_cpu_setup, 1), energy), "crystal_optimized_geom", "crystal_optimized_ground_energy", num_cpus=8, batch_size=B),
-    ase_task((partial(uma_cpu_setup, 1), energy), "embed_optimized_geom", "embed_optimized_ground_energy", num_cpus=8, batch_size=B),
+    ase_task((partial(uma_cpu_setup, 3), geometry_energy), "crystal_geom", ("optimized_crystal_geom", "optimized_crystal_uma_triplet_energy"), num_cpus=8, batch_size=1),
+    ase_task((partial(uma_cpu_setup, 3), geometry_energy), "embed_geom", ("optimized_embed_geom", "optimized_embed_uma_triplet_energy"), num_cpus=8, batch_size=1),
+    ase_task((partial(uma_cpu_setup, 1), energy), "optimized_crystal_geom", "optimized_crystal_uma_ground_energy", num_cpus=8, batch_size=B),
+    ase_task((partial(uma_cpu_setup, 1), energy), "optimized_embed_geom", "optimized_embed_uma_ground_energy", num_cpus=8, batch_size=B),
     ])
 
 infile = 'isomer_test_table.csv'
