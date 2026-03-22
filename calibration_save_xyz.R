@@ -16,7 +16,8 @@ geom_cols <- arrow::schema(
     optimized_embed_geom__optimized_embed_uma_triplet_energy_status = string()
 )
 
-ds <- open_dataset(".", format = "parquet", schema = geom_cols) |>
+inpaths <- Sys.glob("*.parquet")
+ds <- open_dataset(inpaths, format = "parquet", schema = geom_cols) |>
     # Only include molecules with all four geometries present
     filter(
         crystal_geom_status == "ok",
