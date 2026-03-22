@@ -18,13 +18,6 @@ geom_cols <- arrow::schema(
 
 inpaths <- Sys.glob("*.parquet")
 ds <- open_dataset(inpaths, format = "parquet", schema = geom_cols) |>
-    # Only include molecules with all four geometries present
-    filter(
-        crystal_geom_status == "ok",
-        embed_geom_status == "ok",
-        optimized_crystal_geom__optimized_crystal_uma_triplet_energy_status == "ok",
-        optimized_embed_geom__optimized_embed_uma_triplet_energy_status == "ok"
-    ) |>
     select(
         mol_id,
         crystal_geom,
@@ -45,5 +38,11 @@ if (dir.exists(outdir)) {
 }
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
+# Function that saves only if non-missing or empty
+safe_write <- function(geom, filename) {
+    if (!is.na(geom) && geom != "") {
+        write_file(geom, filename)
+    }
+}
 # Save the contents of each column with a .xyz extension
-with(df, walk2(geom, filename, write_file))
+with(df, walk2(geom, filename, safe_write))
