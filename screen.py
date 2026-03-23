@@ -17,16 +17,19 @@ from bluephos.embed import ligand2homoleptic
 from bluephos.setup import MODEL, uma_setup
 
 # Adjustment: exp_emission = intercept + slope * opt_st_gap
-intercept = 0.8793642628311716
-slope = 0.5431927184560211
+lit_params = pd.read_csv('lit_calibration_model_params.csv')
 
-# Same adjustment but for the unoptimized results
-unopt_intercept = 0.48455308732580143
-unopt_slope = 0.6593477051199103
+for row in lit_params.itertuples(index=False):
+    if row.optim == "optimized" and row.geom == "embed":
+        intercept = row.intercept
+        slope = row.slope
+    if row.optim == "unoptimized" and row.geom == "embed":
+        unopt_intercept = row.intercept
+        unopt_slope = row.slope
 
-# Energy cutoffs for the fast and slow UMA filtering steps Based
-# on preliminary testing, even if I set them the same, I should
-# keep an acceptable fraction of the target molecules
+# Energy cutoffs for the fast and slow UMA filtering steps
+# Based on preliminary testing, even if I set them the same, I should keep an
+# acceptable fraction of the target molecules
 loose_energy_cutoff = 2.8
 energy_cutoff = 2.8
 
