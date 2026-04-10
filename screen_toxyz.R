@@ -11,9 +11,9 @@ inpaths <- Sys.glob("task=*/*.parquet")
 GEOM_SCHEMA <- arrow::schema(
     ligand_identifier = string(),
     isomer = string(),
-    initial_geom = string(),
+#    initial_geom = string(),
     uma_optimized_geom = string(),
-    initial_geom_status = string(),
+#    initial_geom_status = string(),
     uma_optimized_geom_status = string()
 )
 
@@ -21,24 +21,28 @@ ds <- open_dataset(inpaths, format = "parquet", schema = GEOM_SCHEMA) |>
     select(
         ligand_identifier,
         isomer,
-        initial_geom,
+#        initial_geom,
         uma_optimized_geom,
-        initial_geom_status,
+#        initial_geom_status,
         uma_optimized_geom_status
     )
 
 raw_results <- collect(ds)
 geoms <- raw_results |>
-    select(ligand_identifier, isomer, initial_geom, uma_optimized_geom) |>
+#    select(ligand_identifier, isomer, initial_geom, uma_optimized_geom) |>
+    select(ligand_identifier, isomer, uma_optimized_geom) |>
     pivot_longer(
-      cols = c(initial_geom, uma_optimized_geom),
+#      cols = c(initial_geom, uma_optimized_geom),
+      cols = c(uma_optimized_geom),
       names_to = "geom_type",
       values_to = "geom"
     )
 status <- raw_results |>
-    select(ligand_identifier, isomer, initial_geom_status, uma_optimized_geom_status) |>
+#    select(ligand_identifier, isomer, initial_geom_status, uma_optimized_geom_status) |>
+    select(ligand_identifier, isomer, uma_optimized_geom_status) |>
     pivot_longer(
-      cols = c(initial_geom_status, uma_optimized_geom_status),
+#      cols = c(initial_geom_status, uma_optimized_geom_status),
+      cols = c(uma_optimized_geom_status),
       names_to = "geom_type",
       values_to = "status"
     ) |>
