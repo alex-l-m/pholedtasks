@@ -1,4 +1,4 @@
-from pathlib import Path
+from glob import glob
 
 from functools import partial
 
@@ -106,14 +106,15 @@ OUTDIR = "."
 
 def emitted_keys() -> set[tuple]:
     seen = set()
-    for task in graph.sink_tasks:
-        for path in Path(OUTDIR).glob(f"*.parquet"):
-            seen.update(pd.read_parquet(path, columns=KEY_COLS).itertuples(index=False, name=None))
+    paths = glob(f"*.parquet") + glob(f"*/*.parquet")
+    for path in paths:
+        seen.update(pd.read_parquet(path, columns=KEY_COLS).itertuples(index=False, name=None))
     return seen
 
 
 def unseen_input():
     seen = emitted_keys()
+    print(f"Already seen {len(seen)}")
     for df in pd.read_csv(infile, chunksize=B):
         keep = [key not in seen for key in df[KEY_COLS].itertuples(index=False, name=None)]
         if any(keep):
