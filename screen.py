@@ -34,7 +34,9 @@ loose_energy_cutoff = 2.8
 energy_cutoff = 2.8
 
 # Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
-B = 1024
+# Keeping it a bit low so that batches actually make it past embedding on
+# 15-minute test runs
+B = 64
 
 # Threads for ThreadPoolExecutor in the FAIRChem tasks
 client_max_workers = 16
