@@ -13,7 +13,7 @@ GEOM_SCHEMA <- arrow::schema(
     ligand_identifier = string(),
     isomer = string(),
     uma_optimized_geom = string(),
-    uma_optimized_geom_status = string()
+    uma_optimized_geom__optimized_uma_triplet_energy_status = string()
 )
 
 ds <- open_dataset(inpaths, format = "parquet", schema = GEOM_SCHEMA) |>
@@ -21,13 +21,13 @@ ds <- open_dataset(inpaths, format = "parquet", schema = GEOM_SCHEMA) |>
         ligand_identifier,
         isomer,
         uma_optimized_geom,
-        uma_optimized_geom_status
+        uma_optimized_geom__optimized_uma_triplet_energy_status
     )
 
 raw_results <- collect(ds)
 results <- raw_results |>
     filter(
-        uma_optimized_geom_status == "ok",
+        uma_optimized_geom__optimized_uma_triplet_energy_status == "ok",
         !is.na(uma_optimized_geom),
         uma_optimized_geom != ""
     ) |>
