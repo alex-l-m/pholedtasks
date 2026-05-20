@@ -40,22 +40,6 @@ let
   runtimeLibraryPath = lib.makeLibraryPath runtimeLibs;
   buildLibraryPath = lib.makeLibraryPath (with pkgs; [ blas lapack ]);
 
-  # R packages used by post-processing scripts in the repo.
-  rWithPackages = pkgs.rWrapper.override {
-    packages = with pkgs.rPackages; [
-      tidyverse   # plot.R, nofilter_toxyz.R, screen_toxyz.R, etc.
-      arrow       # parquet I/O
-      glue
-      DBI
-      duckdb      # SQL over parquet in {screen,nofilter}_tocsv.R
-      cowplot
-      tidymodels
-      ggrepel
-      robustbase
-      readr
-      stringr
-    ];
-  };
 in
 {
 
@@ -187,9 +171,6 @@ in
     # no separate openmpi package is added here (that would risk a version
     # mismatch with the OpenMPI ORCA was linked against).
     orcaPackage
-
-    # R + post-processing packages.
-    rWithPackages
 
     # Claude Code (Anthropic's coding agent CLI). pkgs.claude-code is an npm
     # build that runs `claude` from $PATH.
