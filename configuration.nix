@@ -108,6 +108,7 @@ in
     extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN/c+S1Osh+QIBAQBy3iWB3n134WrFcZhdzOROJuf29k alexlovesmolecules@gmail.com"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP7faEDi8p7cjUMNNfx3Ir/B6FDAPgXzaLod35j/LI3/ alexlm@Alexanders-MacBook-Air.local"
     ];
   };
 
