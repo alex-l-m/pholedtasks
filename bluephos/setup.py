@@ -43,8 +43,32 @@ def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
 # ----------------------------
 
 NPROCS: Final[int] = 24
-_ORCA_SIMPLEINPUT_NOFORCE: Final[str] = "B3LYP LANL2DZ"
-_ORCA_SIMPLEINPUT_FORCE: Final[str] = "B3LYP LANL2DZ EnGrad"
+
+# ORCA "settings" presets.
+#
+# Each preset maps to the ORCA simple-input string (the "!" line). The same
+# string is used for energy-only and force jobs; "EnGrad" is appended at call
+# time when forces are requested.
+#
+# Presets:
+#   "omol"  -- OMol25 reference method: wB97M-V / def2-TZVPD.
+#              "wB97M-V" auto-enables the VV10 nonlocal correlation in ORCA.
+#              For Ir (and other elements past Kr), def2-TZVPD pairs with the
+#              def2-ECP automatically, so no separate ECP keyword is needed.
+#              RIJCOSX + def2/J + DEFGRID3 + UKS mirror the published OMol25
+#              ORCA inputs.
+#   "gxtb"  -- g-xTB reference method: wB97M-V / def2-TZVPPD (extra
+#              polarization vs OMol25). Use this if you want ORCA reference
+#              calculations to validate against g-xTB outputs.
+#   "fast"  -- B3LYP / LANL2DZ. Much cheaper, useful for smoke tests and
+#              quick sanity checks. NOT consistent with either MLIP's training
+#              data -- do not mix these energies with UMA/g-xTB results.
+_ORCA_SIMPLEINPUTS: Final[dict[str, str]] = {
+    "omol": "UKS wB97M-V def2-TZVPD RIJCOSX def2/J DEFGRID3",
+    "gxtb": "UKS wB97M-V def2-TZVPPD RIJCOSX def2/J DEFGRID3",
+    "fast": "B3LYP LANL2DZ",
+}
+
 _ORCA_BLOCKS: Final[str] = f"""%pal
   nprocs {NPROCS}
 end
@@ -68,7 +92,7 @@ class HostPinnedOrcaProfile(OrcaProfile):
             return [inputfile, self._mpi_options]
         return [inputfile]
 
-def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
+def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings: str) -> None:
     """
     Attach an ORCA ASE calculator to `atoms`, writing files under ./orca_runs/<job_id>/.
 
@@ -76,6 +100,11 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
       - multiplicity: total spin multiplicity (will be cast to int)
       - atoms: ASE Atoms object (runtime checked)
       - require_forces: whether to set up for force calculations
+      - settings: which method preset to use. One of:
+          "omol" -- OMol25 reference (wB97M-V/def2-TZVPD)
+          "gxtb" -- g-xTB reference (wB97M-V/def2-TZVPPD)
+          "fast" -- cheap smoke-test method (B3LYP/LANL2DZ); not consistent
+                    with either MLIP's training data.
 
     Assumptions:
       - ORCA binary is available at: $EBROOTORCA/orca (and environment is correctly set).
@@ -85,6 +114,12 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
     Serialization note:
       - The calculator object is constructed inside this function.
     """
+    if settings not in _ORCA_SIMPLEINPUTS:
+        raise ValueError(
+            f"Unknown ORCA settings preset {settings!r}; "
+            f"expected one of {sorted(_ORCA_SIMPLEINPUTS)}"
+        )
+
     mult_i = int(multiplicity)
 
     geometry_name = atoms.info["name"]
@@ -115,7 +150,10 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
             mpi_options=mpi_options,
     )
 
-    simple_input = _ORCA_SIMPLEINPUT_FORCE if require_forces else _ORCA_SIMPLEINPUT_NOFORCE
+    simple_input = _ORCA_SIMPLEINPUTS[settings]
+    if require_forces:
+        simple_input = f"{simple_input} EnGrad"
+
     atoms.calc = ORCA(
         profile=orca_profile,
         directory=str(run_dir),
@@ -125,8 +163,8 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool) -> None:
         orcablocks=_ORCA_BLOCKS,
     )
 
-def orca_energy_setup(multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=False)
+def orca_energy_setup(settings: str, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings)
 
-def orca_force_setup(multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=True)
+def orca_force_setup(settings: str, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings)

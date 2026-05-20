@@ -21,8 +21,8 @@ def embed_smiles(smiles: str) -> Atoms:
     ase_mol = Atoms(positions=pos, symbols=elem)
     return ase_mol
 
-ground_setup = partial(orca_energy_setup, 1)
-triplet_setup = partial(orca_force_setup, 3)
+ground_setup = partial(orca_energy_setup, "fast", 1)
+triplet_setup = partial(orca_force_setup, "fast", 3)
 
 ray.init()
 
