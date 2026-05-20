@@ -58,6 +58,10 @@ let
   };
 in
 {
+
+  # For Claude
+  nixpkgs.config.allowUnfree = true;
+
   # Same basic VM shape as the nix.dev tutorial.
   # https://github.com/NixOS/nix.dev/blob/master/source/tutorials/nixos/nixos-configuration-on-vm.md
   boot.loader.systemd-boot.enable = true;
