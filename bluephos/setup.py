@@ -52,8 +52,6 @@ def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
 # ORCA
 # ----------------------------
 
-NPROCS: Final[int] = 24
-
 # ORCA "settings" presets.
 #
 # Each preset maps to the ORCA simple-input string (the "!" line). The same
@@ -79,8 +77,8 @@ _ORCA_SIMPLEINPUTS: Final[dict[str, str]] = {
     "fast": "B3LYP LANL2DZ",
 }
 
-_ORCA_BLOCKS: Final[str] = f"""%pal
-  nprocs {NPROCS}
+_ORCA_BLOCKS_TEMPLATE: Final[str] = """%pal
+  nprocs {nprocs}
 end
 
 %maxcore 3000
@@ -102,7 +100,7 @@ class HostPinnedOrcaProfile(OrcaProfile):
             return [inputfile, self._mpi_options]
         return [inputfile]
 
-def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings: str) -> None:
+def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings: str, nprocs: int) -> None:
     """
     Attach an ORCA ASE calculator to `atoms`, writing files under ./orca_runs/<job_id>/.
 
@@ -115,6 +113,8 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
           "gxtb" -- g-xTB reference (wB97M-V/def2-TZVPPD)
           "fast" -- cheap smoke-test method (B3LYP/LANL2DZ); not consistent
                     with either MLIP's training data.
+      - nprocs: number of MPI ranks to give ORCA (the %pal block and the
+        `--host <host>:<nprocs>` slot count are both filled from this).
 
     Assumptions:
       - ORCA binary is available at: $EBROOTORCA/orca (and environment is correctly set).
@@ -129,6 +129,10 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
             f"Unknown ORCA settings preset {settings!r}; "
             f"expected one of {sorted(_ORCA_SIMPLEINPUTS)}"
         )
+
+    nprocs_i = int(nprocs)
+    if nprocs_i < 1:
+        raise ValueError(f"nprocs must be >= 1, got {nprocs!r}")
 
     mult_i = int(multiplicity)
 
@@ -157,9 +161,9 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
     # --mca osc ^ucx: suppress harmless "OSC UCX component priority set inside
     # component query failed" warnings.  ORCA uses two-sided MPI (point-to-point
     # and collectives), not one-sided, so UCX's OSC module is unused.  Without
-    # this, 24 MPI ranks × many geometry steps fills orca.err with kilobytes of
-    # noise.  Benign on clusters too — UCX OSC is simply not selected.
-    mpi_options = f"--host {host}:{NPROCS} --mca osc ^ucx"
+    # this, nprocs MPI ranks × many geometry steps fills orca.err with kilobytes
+    # of noise.  Benign on clusters too — UCX OSC is simply not selected.
+    mpi_options = f"--host {host}:{nprocs_i} --mca osc ^ucx"
 
     orca_profile = HostPinnedOrcaProfile(
             command=orca_exec_path,
@@ -170,17 +174,19 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
     if require_forces:
         simple_input = f"{simple_input} EnGrad"
 
+    orca_blocks = _ORCA_BLOCKS_TEMPLATE.format(nprocs=nprocs_i)
+
     atoms.calc = ORCA(
         profile=orca_profile,
         directory=str(run_dir),
         charge=atoms.info["charge"],
         mult=mult_i,
         orcasimpleinput=simple_input,
-        orcablocks=_ORCA_BLOCKS,
+        orcablocks=orca_blocks,
     )
 
-def orca_energy_setup(settings: str, multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings)
+def orca_energy_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings, nprocs=nprocs)
 
-def orca_force_setup(settings: str, multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings)
+def orca_force_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings, nprocs=nprocs)

@@ -28,8 +28,8 @@ def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
     atoms.info["charge"] = int(charge)
     return atoms
 
-ground_setup = partial(orca_energy_setup, "fast", 1)
-triplet_setup = partial(orca_force_setup, "fast", 3)
+ground_setup = partial(orca_energy_setup, "fast", 24, 1)
+triplet_setup = partial(orca_force_setup, "fast", 24, 3)
 
 # Launch with `.venv/bin/python organic_phos_tblite.py` (not `uv run`).
 # Ray's uv hook wraps every worker launch with `uv run --python ...` when a
