@@ -6,8 +6,6 @@ from typing import Final
 from pathlib import Path
 from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
-import torch
-from fairchem.core import FAIRChemCalculator, pretrained_mlip
 
 # ----------------------------
 # UMA
@@ -17,6 +15,7 @@ MODEL = "uma-s-1p2"
 
 def uma_setup(multiplicity: int, atoms: Atoms, predictor: Any) -> None:
     '''Setup function for UMA in batch mode on GPU'''
+    from fairchem.core import FAIRChemCalculator
     # Set multiplicity
     atoms.info["spin"] = multiplicity
     # Charge should already have been set during embedding
@@ -24,6 +23,8 @@ def uma_setup(multiplicity: int, atoms: Atoms, predictor: Any) -> None:
 
 @lru_cache(maxsize=1)
 def get_uma_predictor():
+    import torch
+    from fairchem.core import FAIRChemCalculator, pretrained_mlip
     # I only allocate 1 CPU to UMA jobs
     # Therefore, make sure it only uses one thread
     torch.set_num_threads(1)
@@ -33,6 +34,7 @@ def get_uma_predictor():
 
 def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
     '''Setup function for UMA on CPU without bacthing'''
+    from fairchem.core import FAIRChemCalculator
     # Set multiplicity
     atoms.info["spin"] = multiplicity
     # Charge should already have been set during embedding
@@ -143,7 +145,13 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
     # --oversubscribe could go here, but it's not necessary as long as Slurm
     # divides the node into 1 CPU tasks (sbatch --ntasks-per-node=192,
     # --cpus-per-task=1)
-    mpi_options = f"--host {host}:{NPROCS}"
+    #
+    # --mca osc ^ucx: suppress harmless "OSC UCX component priority set inside
+    # component query failed" warnings.  ORCA uses two-sided MPI (point-to-point
+    # and collectives), not one-sided, so UCX's OSC module is unused.  Without
+    # this, 24 MPI ranks × many geometry steps fills orca.err with kilobytes of
+    # noise.  Benign on clusters too — UCX OSC is simply not selected.
+    mpi_options = f"--host {host}:{NPROCS} --mca osc ^ucx"
 
     orca_profile = HostPinnedOrcaProfile(
             command=orca_exec_path,
