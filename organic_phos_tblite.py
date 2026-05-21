@@ -8,24 +8,7 @@ from dplutils.pipeline.ray import RayStreamGraphExecutor
 from geomscreen import ase_task, embed_task
 from bluephos.action import geometry_energy, energy
 from bluephos.setup import tblite_setup
-
-def embed_smiles(mol_id: str, smiles: str) -> Atoms:
-    from rdkit.Chem.rdDistGeom import EmbedMolecule
-    from rdkit.Chem.rdmolfiles import MolFromSmiles
-    from rdkit.Chem.rdmolops import AddHs
-    rdkit_mol = MolFromSmiles(smiles)
-    rdkit_mol = AddHs(rdkit_mol)
-    rc = EmbedMolecule(rdkit_mol, randomSeed=42)
-    if rc == -1:
-        raise RuntimeError(f"RDKit could not embed {mol_id!r} ({smiles!r})")
-    pos = rdkit_mol.GetConformer().GetPositions()
-    elem = [atom.GetSymbol() for atom in rdkit_mol.GetAtoms()]
-    ase_mol = Atoms(positions=pos, symbols=elem)
-    # ORCA setup reads atoms.info["charge"]; organic molecules here are neutral.
-    # name propagates through extxyz so ORCA job dirs get human-readable IDs.
-    ase_mol.info["charge"] = 0
-    ase_mol.info["name"] = mol_id
-    return ase_mol
+from bluephos.embed import read_mol2
 
 # ground_setup = partial(orca_energy_setup, "fast", 1)
 # triplet_setup = partial(orca_force_setup, "fast", 3)
@@ -59,13 +42,14 @@ ray.init(
 )
 
 graph = PipelineGraph([
-    embed_task(embed_smiles, ("mol_id", "smiles"), "initial_geom"),
+    embed_task(read_mol2, ("mol2_path", "mol_id", "charge"), "initial_geom"),
     ase_task((triplet_setup, geometry_energy), "initial_geom", ("triplet_geom", "triplet_energy"), num_cpus=24),
     ase_task((ground_setup, energy), "triplet_geom", "ground_energy", num_cpus=24),
     ])
 
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv("organic_phos_smiles_energy.csv", chunksize=1),
+        generator=lambda: pd.read_csv("organic_phos_mol2.csv", chunksize=1),
+
 )
 
 cli_run(executor)
