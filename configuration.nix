@@ -151,6 +151,11 @@ in
     UV_PYTHON_DOWNLOADS = "never";
     UV_PYTHON_PREFERENCE = "only-system";
 
+    # Put uv's cache on the 9p host mount so it shares a filesystem with the
+    # project venvs there. Otherwise hardlinks can't cross from ~/.cache (ext4
+    # on the VM disk) to /mnt/host (9p), and uv falls back to copying.
+    UV_CACHE_DIR = "/mnt/host/uv-cache";
+
     # Belt-and-suspenders: nix-ld covers most binaries, but some Python wheels
     # bypass it.
     LD_LIBRARY_PATH = runtimeLibraryPath;
