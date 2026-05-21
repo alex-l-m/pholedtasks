@@ -27,27 +27,34 @@ def embed_smiles(mol_id: str, smiles: str) -> Atoms:
     ase_mol.info["name"] = mol_id
     return ase_mol
 
-ground_setup = partial(pyscf_energy_setup, "fast", 1)
-triplet_setup = partial(pyscf_force_setup, "fast", 3)
+ground_setup = partial(orca_energy_setup, "fast", 1)
+triplet_setup = partial(orca_force_setup, "fast", 3)
 
-# Exclude Nix build artifacts and large binaries from Ray's working-dir upload.
-# Without this, Ray walks the "result" symlink (NixOS system closure) and tries
-# to package hundreds of MB of system files before each task.
+# object_store_memory: Ray defaults to ~30 % of system RAM.  The pipeline
+# passes only small extxyz strings, so 256 MB is plenty; the default would
+# reserve ~2.3 GB and cause OOM kills before any calculation starts.
 #
-# UV_NO_SYNC + UV_PROJECT_ENVIRONMENT: Ray starts workers by running
-# `uv run python` inside a temp copy of the working dir.  uv then tries to
-# run `uv sync` from the lockfile, which fails because the editable installs
-# (geomscreen, octahedral-embed) are specified as relative paths
-# ("../geomscreen") that don't exist under Ray's temp dir.  Pointing uv at
-# the already-built .venv on disk (UV_PROJECT_ENVIRONMENT) and disabling sync
-# (UV_NO_SYNC) lets workers reuse the pre-built environment as-is.
-ray.init(runtime_env={
-    "excludes": ["result", "nixos.qcow2"],
-    "env_vars": {
-        "UV_NO_SYNC": "1",
-        "UV_PROJECT_ENVIRONMENT": "/mnt/host/oled-dft/.venv",
+# include_dashboard=False: skips the dashboard web UI process (~100 MB RSS).
+#
+# runtime_env.excludes: prevents Ray from packaging the "result" symlink
+# (NixOS system closure, hundreds of MB) and the VM disk image.
+#
+# UV_NO_SYNC + UV_PROJECT_ENVIRONMENT: Ray runs workers with `uv run python`
+# in a temp copy of the repo.  uv sync fails there because the editable
+# installs (geomscreen, octahedral-embed) use relative "../" paths that don't
+# exist in the temp dir.  Pointing workers at the pre-built .venv directly
+# and disabling sync avoids this.
+ray.init(
+    object_store_memory=256 * 1024 * 1024,
+    include_dashboard=False,
+    runtime_env={
+        "excludes": ["result", "nixos.qcow2"],
+        "env_vars": {
+            "UV_NO_SYNC": "1",
+            "UV_PROJECT_ENVIRONMENT": "/mnt/host/oled-dft/.venv",
+        },
     },
-})
+)
 
 graph = PipelineGraph([
     embed_task(embed_smiles, ("mol_id", "smiles"), "initial_geom"),
