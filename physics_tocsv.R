@@ -8,9 +8,21 @@
 
 suppressPackageStartupMessages(library(DBI))
 suppressPackageStartupMessages(library(duckdb))
+suppressPackageStartupMessages(library(glue))
 
-inpaths <- sort(Sys.glob("*.parquet"))
-outpath <- "physics-pipeline-out.csv.gz"
+# Takes one command line argument: input directory
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 1L) {
+  stop("Usage: physics_tocsv.R <input_directory>")
+}
+indir <- args[1L]
+inpaths <- list.files(indir, pattern = "\\.parquet$", full.names = TRUE)
+if (! indir == ".") {
+  # Safe version in case indir has a slash
+  outpath <- glue("{basename(indir)}-out.csv.gz")
+} else {
+  outpath <- "physics-out.csv.gz"
+}
 
 sql_quote <- function(x) {
   paste0("'", gsub("'", "''", x, fixed = TRUE), "'")

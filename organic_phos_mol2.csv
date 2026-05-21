@@ -1,4 +1,4 @@
-mol_id,mol2_path,charge
+mol_id,mol2_path,formal_charge
 bp,organic_phos_mol2/bp.mol2,0
 dfbp,organic_phos_mol2/dfbp.mol2,0
 dcbp,organic_phos_mol2/dcbp.mol2,0

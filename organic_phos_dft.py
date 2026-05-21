@@ -52,7 +52,7 @@ ray.init(
 )
 
 graph = PipelineGraph([
-    embed_task(read_mol2, ("mol2_path", "mol_id", "charge"), "initial_geom"),
+    embed_task(read_mol2, ("mol2_path", "mol_id", "formal_charge"), "initial_geom"),
     ase_task((triplet_setup, geometry_energy), "initial_geom", ("triplet_geom", "triplet_energy"), num_cpus=24),
     ase_task((ground_setup, energy), "triplet_geom", "ground_energy", num_cpus=24),
 ])

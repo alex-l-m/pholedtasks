@@ -10,8 +10,19 @@ suppressPackageStartupMessages(library(tidyverse))
 suppressPackageStartupMessages(library(arrow))
 suppressPackageStartupMessages(library(glue))
 
-outdir <- "xyz_physics"
-inpaths <- Sys.glob("*.parquet")
+# Takes one command line argument: input directory
+args <- commandArgs(trailingOnly = TRUE)
+if (length(args) != 1L) {
+  stop("Usage: physics_tocsv.R <input_directory>")
+}
+indir <- args[1L]
+inpaths <- list.files(indir, pattern = "\\.parquet$", full.names = TRUE)
+if (! indir == ".") {
+  # Safe version in case indir has a slash
+  outdir <- glue("{basename(indir)}-out-xyz")
+} else {
+  outdir <- "physics-out-xyz"
+} 
 
 GEOM_SCHEMA <- arrow::schema(
     mol_id = string(),
