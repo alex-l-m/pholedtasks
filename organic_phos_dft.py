@@ -10,6 +10,8 @@ from geomscreen import ase_task, embed_task
 from bluephos.action import geometry_energy, energy
 from bluephos.setup import orca_energy_setup, orca_force_setup
 
+# Results are extracted with physics_toxyz.R and physics_tocsv.R
+
 # bluephos.embed.read_mol2 centers on the iridium atom; these are organic
 # molecules with no Ir, so we use a plain mol2 reader.
 # rdkit's MolFromMol2File is a Boost.Python.function and can't be pickled as

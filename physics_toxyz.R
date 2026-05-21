@@ -1,17 +1,16 @@
 #!/usr/bin/env Rscript
 
-# Using the parquet files from organic_phos_tblite.py, read the geometry
-# columns and save all available .xyz files into a dedicated output directory.
-# The pipeline emits two geometry columns: the rdkit-derived initial_geom and
-# the tblite-optimized triplet_geom (produced together with triplet_energy by a
-# multi-output ase_task, so its bookkeeping column is
-# triplet_geom__triplet_energy_status).
+# Using the parquet files, read the geometry columns and save all available
+# .xyz files into a dedicated output directory. The pipeline emits two geometry
+# columns: the rdkit-derived initial_geom and the tblite-optimized triplet_geom
+# (produced together with triplet_energy by a multi-output ase_task, so its
+# bookkeeping column is triplet_geom__triplet_energy_status).
 
 suppressPackageStartupMessages(library(tidyverse))
 suppressPackageStartupMessages(library(arrow))
 suppressPackageStartupMessages(library(glue))
 
-outdir <- "xyz_organic_phos_tblite"
+outdir <- "xyz_physics"
 inpaths <- Sys.glob("*.parquet")
 
 GEOM_SCHEMA <- arrow::schema(
