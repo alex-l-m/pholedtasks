@@ -42,6 +42,12 @@ let
     libffi
     sqlite
 
+    # OpenMPI runtime libraries — the ORCA shared-library build links its
+    # *_mpi binaries against libmpi.so.40.  nixpkgs openmpi 5.x ships the
+    # same soname, so it is ABI-compatible at runtime even though ORCA was
+    # compiled against 4.1.8.  mpirun itself is added via systemPackages below.
+    openmpi
+
     # Misc.
     curl
     util-linux  # libuuid (some scientific wheels)
@@ -78,7 +84,11 @@ in
   services.envfs.enable = true;
 
   virtualisation.diskSize = 64 * 1024; # MiB
-  virtualisation.memorySize = 8 * 1024; # MiB
+  # Ray overhead (GCS, dashboard, main process, 1-2 workers) + ORCA 24-rank
+  # MPI job together need ~12 GB.  8 GB triggered an OOM retry loop where
+  # multiple dying/spawning workers coexisted and consumed all memory before
+  # any calculation started.
+  virtualisation.memorySize = 32 * 1024; # MiB
   # 24 cores to match NPROCS in bluephos/setup.py — ORCA passes
   # `--host <hostname>:24` to OpenMPI, which fails on fewer slots without
   # --oversubscribe.
@@ -184,18 +194,23 @@ in
     uv
     pythonForUv
 
+    # OpenMPI — provides mpirun, which ORCA calls internally to launch its
+    # parallel sub-processes.  The shared-library ORCA tarball does NOT bundle
+    # mpirun; it must come from the system.
+    openmpi
+
     # NOTE: ORCA is NOT installed here — it's provided via the host bind-mount
     # at ${orcaHostDir}. See the comment near the top of this file for the
-    # download/extract steps. The PATH update below makes ORCA's bundled
-    # mpirun findable.
+    # download/extract steps. The PATH update below makes orca findable.
 
     # Claude Code (Anthropic's coding agent CLI). pkgs.claude-code is an npm
     # build that runs `claude` from $PATH.
     claude-code
   ];
 
-  # Put ORCA's own directory on PATH so that `orca` and its bundled `mpirun`
-  # (in the shared-library tarball) resolve correctly.
+  # Put ORCA's own directory on PATH so that `orca` and the helper binaries
+  # (orca_scf, orca_scfgrad_mpi, …) resolve correctly.
+  # mpirun comes from pkgs.openmpi in systemPackages, not from this directory.
   environment.extraInit = ''
     case ":$PATH:" in
       *:${orcaHostDir}:*) ;;
