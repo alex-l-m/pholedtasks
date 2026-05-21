@@ -4,12 +4,22 @@ let
   # pyproject.toml pins Python to >=3.11,<3.12.
   pythonForUv = pkgs.python311;
 
-  # bluephos/setup.py builds the ORCA binary path as $EBROOTORCA/orca
-  # (EasyBuild HPC convention). The nixpkgs orca derivation bundles a
-  # compatible OpenMPI internally, so don't put a separate pkgs.openmpi on
-  # PATH — that would risk an MPI version mismatch with what ORCA was linked
-  # against.
-  orcaPackage = pkgs.orca;
+  # ORCA is NOT in upstream nixpkgs as a quantum chemistry package — pkgs.orca
+  # is the GNOME screen reader. The QC package's EULA prohibits redistribution,
+  # so it can't be fetched by Nix automatically.
+  #
+  # We expose it via a host bind-mount instead:
+  #   1. Register at https://orcaforum.kofo.mpg.de and download the Linux
+  #      x86_64 shared-library tarball for ORCA 6.1.x.
+  #   2. Extract it on the host into ~/vm-shared/orca, so that
+  #      ~/vm-shared/orca/orca is the binary (and openmpi-*/bin/mpirun
+  #      lives alongside it, depending on which tarball variant you grabbed).
+  #   3. EBROOTORCA below points at the in-VM mount path.
+  #
+  # The shared-library variant of the ORCA tarball ships its own matching
+  # OpenMPI in the same directory. Nothing else needs to be installed for
+  # ORCA itself; nix-ld provides libstdc++/libgcc_s/etc. to its binaries.
+  orcaHostDir = "/mnt/host/orca";
 
   # Runtime libraries that binary Python wheels (torch, rdkit, pyarrow, etc.)
   # and other unpatched Linux binaries expect to find via the dynamic loader.
@@ -46,10 +56,16 @@ in
   # For Claude
   nixpkgs.config.allowUnfree = true;
 
+  # For easier rebuilding
+  nix.channel.enable = true;
+  nix.settings.nix-path = [ "nixpkgs=channel:nixos-unstable" ];
+
   # Same basic VM shape as the nix.dev tutorial.
   # https://github.com/NixOS/nix.dev/blob/master/source/tutorials/nixos/nixos-configuration-on-vm.md
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  # Except no boot loader settings because when I had those set, I couldn't
+  # rebuild from within the virtual machine
+  # Which then necessitates this:
+  boot.loader.grub.enable = false;
 
   # Headless VM.
   virtualisation.graphics = false;
@@ -133,8 +149,9 @@ in
     # compile native code).
     LIBRARY_PATH = buildLibraryPath;
 
-    # bluephos/setup.py reads os.environ["EBROOTORCA"] to find the orca binary.
-    EBROOTORCA = "${orcaPackage}";
+    # bluephos/setup.py reads os.environ["EBROOTORCA"] to build the binary
+    # path as $EBROOTORCA/orca. Point it at the host-mounted ORCA dir.
+    EBROOTORCA = orcaHostDir;
 
     # Thread caps to keep numpy / BLAS / etc. from spawning more threads than
     # the VM has cores when Ray is also managing workers.
@@ -167,16 +184,24 @@ in
     uv
     pythonForUv
 
-    # ORCA quantum chemistry package. bluephos/setup.py uses it via ASE's
-    # ORCA calculator. The orca derivation bundles a compatible OpenMPI, so
-    # no separate openmpi package is added here (that would risk a version
-    # mismatch with the OpenMPI ORCA was linked against).
-    orcaPackage
+    # NOTE: ORCA is NOT installed here — it's provided via the host bind-mount
+    # at ${orcaHostDir}. See the comment near the top of this file for the
+    # download/extract steps. The PATH update below makes ORCA's bundled
+    # mpirun findable.
 
     # Claude Code (Anthropic's coding agent CLI). pkgs.claude-code is an npm
     # build that runs `claude` from $PATH.
     claude-code
   ];
+
+  # Put ORCA's own directory on PATH so that `orca` and its bundled `mpirun`
+  # (in the shared-library tarball) resolve correctly.
+  environment.extraInit = ''
+    case ":$PATH:" in
+      *:${orcaHostDir}:*) ;;
+      *) export PATH="${orcaHostDir}:$PATH" ;;
+    esac
+  '';
 
   system.stateVersion = "25.11";
 }
