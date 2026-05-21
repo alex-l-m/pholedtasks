@@ -1,4 +1,5 @@
 from functools import partial
+from glob import glob
 import pandas as pd
 import ray
 from ase import Atoms
@@ -42,20 +43,19 @@ graph = PipelineGraph([
 
 def emitted_keys() -> set[tuple]:
     seen = set()
-    for path in Path(OUTDIR).glob(f"*.parquet"):
+    for path in glob(f"*.parquet"):
         seen.update(pd.read_parquet(path, columns=["mol_id"])["mol_id"])
     return seen
 
 def unseen_input():
     seen = emitted_keys()
-    for df in pd.read_csv(infile, chunksize=B):
+    for df in pd.read_csv("organic_phos_mol2.csv", chunksize=B):
         keep = [key not in seen for key in df["mol_id"]]
         if any(keep):
             yield df.loc[keep].copy()
 
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv("organic_phos_mol2.csv", chunksize=B),
-
+        generator=unseen_input,
 )
 
 cli_run(executor)
