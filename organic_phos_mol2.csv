@@ -1,0 +1,9 @@
+mol_id,mol2_path,charge
+bp,organic_phos_mol2/bp.mol2,0
+dfbp,organic_phos_mol2/dfbp.mol2,0
+dcbp,organic_phos_mol2/dcbp.mol2,0
+dbbp,organic_phos_mol2/dbbp.mol2,0
+bbp,organic_phos_mol2/bbp.mol2,0
+abp,organic_phos_mol2/abp.mol2,0
+mbb,organic_phos_mol2/mbb.mol2,0
+dbbp2,organic_phos_mol2/dbbp2.mol2,0
