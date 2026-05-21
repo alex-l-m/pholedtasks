@@ -27,11 +27,21 @@ triplet_setup = partial(tblite_setup, 3)
 #
 # runtime_env.excludes: prevents Ray from packaging the "result" symlink
 # (NixOS system closure, hundreds of MB) and the VM disk image.
+#
+# UV_NO_SYNC + UV_PROJECT_ENVIRONMENT: Ray runs workers with `uv run python`
+# in a temp copy of the repo.  uv sync fails there because the editable
+# installs (geomscreen, octahedral-embed) use relative "../" paths that don't
+# exist in the temp dir.  Pointing workers at the pre-built .venv directly
+# and disabling sync avoids this.
 ray.init(
     object_store_memory=256 * 1024 * 1024,
     include_dashboard=False,
     runtime_env={
-        "excludes": ["result", "nixos.qcow2"]
+        "excludes": ["result", "nixos.qcow2"],
+        "env_vars": {
+            "UV_NO_SYNC": "1",
+            "UV_PROJECT_ENVIRONMENT": "/mnt/host/oled-dft/.venv",
+        },
     },
 )
 
