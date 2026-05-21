@@ -1,0 +1,85 @@
+#!/usr/bin/env Rscript
+
+# Make a .csv.gz file out of all of the organic_phos_tblite.py parquets in the
+# working directory. Keep the input identifiers, the computed energy columns,
+# and the geometry/energy status+error metadata. The multi-output ase_task that
+# produces (triplet_geom, triplet_energy) keys its bookkeeping columns by the
+# joined output-column name, i.e. triplet_geom__triplet_energy_status/error.
+
+suppressPackageStartupMessages(library(DBI))
+suppressPackageStartupMessages(library(duckdb))
+
+inpaths <- sort(Sys.glob("*.parquet"))
+outpath <- "organic-phos-tblite-pipeline-out.csv.gz"
+
+sql_quote <- function(x) {
+  paste0("'", gsub("'", "''", x, fixed = TRUE), "'")
+}
+
+con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ":memory:")
+on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
+
+if (file.exists(outpath)) {
+  file.remove(outpath)
+}
+
+template_select <- paste(
+  "SELECT",
+  "  CAST(NULL AS VARCHAR) AS mol_id,",
+  "  CAST(NULL AS VARCHAR) AS mol2_path,",
+  "  CAST(NULL AS BIGINT)  AS charge,",
+  "  CAST(NULL AS VARCHAR) AS initial_geom_status,",
+  "  CAST(NULL AS VARCHAR) AS initial_geom_error,",
+  "  CAST(NULL AS DOUBLE)  AS triplet_energy,",
+  "  CAST(NULL AS VARCHAR) AS triplet_geom__triplet_energy_status,",
+  "  CAST(NULL AS VARCHAR) AS triplet_geom__triplet_energy_error,",
+  "  CAST(NULL AS DOUBLE)  AS ground_energy,",
+  "  CAST(NULL AS VARCHAR) AS ground_energy_status,",
+  "  CAST(NULL AS VARCHAR) AS ground_energy_error",
+  "WHERE FALSE",
+  sep = "\n"
+)
+
+query_body <- if (length(inpaths) == 0L) {
+  template_select
+} else {
+  paste(
+    "WITH template AS (",
+    template_select,
+    "),",
+    "stacked AS (",
+    "  SELECT * FROM template",
+    "  UNION ALL BY NAME",
+    "  SELECT *",
+    "  FROM read_parquet(",
+    "    '*.parquet',",
+    "    union_by_name = true",
+    "  )",
+    ")",
+    "SELECT",
+    "  CAST(mol_id AS VARCHAR) AS mol_id,",
+    "  CAST(mol2_path AS VARCHAR) AS mol2_path,",
+    "  CAST(charge AS BIGINT) AS charge,",
+    "  CAST(initial_geom_status AS VARCHAR) AS initial_geom_status,",
+    "  CAST(initial_geom_error AS VARCHAR) AS initial_geom_error,",
+    "  CAST(triplet_energy AS DOUBLE) AS triplet_energy,",
+    "  CAST(triplet_geom__triplet_energy_status AS VARCHAR) AS triplet_geom__triplet_energy_status,",
+    "  CAST(triplet_geom__triplet_energy_error AS VARCHAR) AS triplet_geom__triplet_energy_error,",
+    "  CAST(ground_energy AS DOUBLE) AS ground_energy,",
+    "  CAST(ground_energy_status AS VARCHAR) AS ground_energy_status,",
+    "  CAST(ground_energy_error AS VARCHAR) AS ground_energy_error",
+    "FROM stacked",
+    "ORDER BY mol_id",
+    sep = "\n"
+  )
+}
+
+sql <- paste0(
+  "COPY (\n",
+  query_body,
+  "\n) TO ",
+  sql_quote(outpath),
+  " (FORMAT csv, HEADER, COMPRESSION gzip)"
+)
+
+DBI::dbExecute(con, sql)
