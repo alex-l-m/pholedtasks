@@ -1,16 +1,16 @@
 #!/usr/bin/env Rscript
 
-# Make a .csv.gz file out of all of the organic_phos_tblite.py parquets in the
-# working directory. Keep the input identifiers, the computed energy columns,
-# and the geometry/energy status+error metadata. The multi-output ase_task that
-# produces (triplet_geom, triplet_energy) keys its bookkeeping columns by the
-# joined output-column name, i.e. triplet_geom__triplet_energy_status/error.
+# Make a .csv.gz file out of all of the parquets in the working directory. Keep
+# the input identifiers, the computed energy columns, and the geometry/energy
+# status+error metadata. The multi-output ase_task that produces (triplet_geom,
+# triplet_energy) keys its bookkeeping columns by the joined output-column
+# name, i.e. triplet_geom__triplet_energy_status/error.
 
 suppressPackageStartupMessages(library(DBI))
 suppressPackageStartupMessages(library(duckdb))
 
 inpaths <- sort(Sys.glob("*.parquet"))
-outpath <- "organic-phos-tblite-pipeline-out.csv.gz"
+outpath <- "physics-pipeline-out.csv.gz"
 
 sql_quote <- function(x) {
   paste0("'", gsub("'", "''", x, fixed = TRUE), "'")
@@ -30,12 +30,15 @@ template_select <- paste(
   "  CAST(NULL AS BIGINT)  AS charge,",
   "  CAST(NULL AS VARCHAR) AS initial_geom_status,",
   "  CAST(NULL AS VARCHAR) AS initial_geom_error,",
+  "  CAST(NULL AS DOUBLE)  AS initial_geom_walltime,",
   "  CAST(NULL AS DOUBLE)  AS triplet_energy,",
   "  CAST(NULL AS VARCHAR) AS triplet_geom__triplet_energy_status,",
   "  CAST(NULL AS VARCHAR) AS triplet_geom__triplet_energy_error,",
+  "  CAST(NULL AS DOUBLE)  AS triplet_geom__triplet_energy_walltime,",
   "  CAST(NULL AS DOUBLE)  AS ground_energy,",
   "  CAST(NULL AS VARCHAR) AS ground_energy_status,",
-  "  CAST(NULL AS VARCHAR) AS ground_energy_error",
+  "  CAST(NULL AS VARCHAR) AS ground_energy_error,",
+  "  CAST(NULL AS DOUBLE)  AS ground_energy_walltime",
   "WHERE FALSE",
   sep = "\n"
 )
@@ -62,12 +65,15 @@ query_body <- if (length(inpaths) == 0L) {
     "  CAST(charge AS BIGINT) AS charge,",
     "  CAST(initial_geom_status AS VARCHAR) AS initial_geom_status,",
     "  CAST(initial_geom_error AS VARCHAR) AS initial_geom_error,",
+    "  CAST(initial_geom_walltime AS DOUBLE) AS initial_geom_walltime,",
     "  CAST(triplet_energy AS DOUBLE) AS triplet_energy,",
     "  CAST(triplet_geom__triplet_energy_status AS VARCHAR) AS triplet_geom__triplet_energy_status,",
     "  CAST(triplet_geom__triplet_energy_error AS VARCHAR) AS triplet_geom__triplet_energy_error,",
+    "  CAST(triplet_geom__triplet_energy_walltime AS DOUBLE) AS triplet_geom__triplet_energy_walltime,",
     "  CAST(ground_energy AS DOUBLE) AS ground_energy,",
     "  CAST(ground_energy_status AS VARCHAR) AS ground_energy_status,",
-    "  CAST(ground_energy_error AS VARCHAR) AS ground_energy_error",
+    "  CAST(ground_energy_error AS VARCHAR) AS ground_energy_error,",
+    "  CAST(ground_energy_walltime AS DOUBLE) AS ground_energy_walltime",
     "FROM stacked",
     "ORDER BY mol_id",
     sep = "\n"
