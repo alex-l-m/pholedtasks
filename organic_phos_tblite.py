@@ -29,8 +29,8 @@ def embed_smiles(mol_id: str, smiles: str) -> Atoms:
 
 # ground_setup = partial(orca_energy_setup, "fast", 1)
 # triplet_setup = partial(orca_force_setup, "fast", 3)
-ground_setup = partial(tblite_setup, "fast", 1)
-triplet_setup = partial(tblite_setup, "fast", 3)
+ground_setup = partial(tblite_setup, 1)
+triplet_setup = partial(tblite_setup, 3)
 
 # object_store_memory: Ray defaults to ~30 % of system RAM.  The pipeline
 # passes only small extxyz strings, so 256 MB is plenty; the default would
