@@ -10,6 +10,9 @@ from bluephos.action import geometry_energy, energy
 from bluephos.setup import tblite_setup
 from bluephos.embed import read_mol2
 
+# Row batch size used by the dplutils pipeline tasks (and CSV chunk size).
+B = 1
+
 # ground_setup = partial(orca_energy_setup, "fast", 1)
 # triplet_setup = partial(orca_force_setup, "fast", 3)
 ground_setup = partial(tblite_setup, 1)
@@ -47,8 +50,21 @@ graph = PipelineGraph([
     ase_task((ground_setup, energy), "triplet_geom", "ground_energy", num_cpus=24),
     ])
 
+def emitted_keys() -> set[tuple]:
+    seen = set()
+    for path in Path(OUTDIR).glob(f"*.parquet"):
+        seen.update(pd.read_parquet(path, columns=["mol_id"])["mol_id"])
+    return seen
+
+def unseen_input():
+    seen = emitted_keys()
+    for df in pd.read_csv(infile, chunksize=B):
+        keep = [key not in seen for key in df["mol_id"]]
+        if any(keep):
+            yield df.loc[keep].copy()
+
 executor = RayStreamGraphExecutor(graph,
-        generator=lambda: pd.read_csv("organic_phos_mol2.csv", chunksize=1),
+        generator=lambda: pd.read_csv("organic_phos_mol2.csv", chunksize=B),
 
 )
 
