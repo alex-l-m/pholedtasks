@@ -17,10 +17,11 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-geomscreen = { path = "/scratch/alexlm/geomscreen", editable = true }
-octahedral-embed = { path = "/scratch/alexlm/octahedral-embed", editable = true }
+geomscreen = { git = "https://github.com/alex-l-m/geomscreen" }
+octahedral-embed = { git = "https://github.com/alex-l-m/octahedral-embed" }
 
 [dependency-groups]
 dev = [
     "ipython>=9.10.0",
 ]
+tblite = ["tblite"]
