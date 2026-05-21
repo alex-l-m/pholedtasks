@@ -8,6 +8,14 @@ from ase import Atoms
 from ase.calculators.orca import ORCA, OrcaProfile
 
 # ----------------------------
+# TBLite
+# ----------------------------
+
+def tblite_setup(multiplicity: int, atoms: Atoms) -> None:
+    from tblite.ase import TBLite
+    atoms.calc = TBLite(multiplicity=multiplicity)
+
+# ----------------------------
 # UMA
 # ----------------------------
 
