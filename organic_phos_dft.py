@@ -8,7 +8,7 @@ from dplutils.cli import cli_run
 from dplutils.pipeline.ray import RayStreamGraphExecutor
 from geomscreen import ase_task, embed_task
 from bluephos.action import geometry_energy, energy
-from bluephos.setup import tblite_setup
+from bluephos.setup import orca_energy_setup, orca_force_setup
 
 # bluephos.embed.read_mol2 centers on the iridium atom; these are organic
 # molecules with no Ir, so we use a plain mol2 reader.
