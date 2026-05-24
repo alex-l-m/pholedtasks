@@ -70,8 +70,6 @@ def main():
     args = parse_args()
     input_dir = args.input_dir
 
-    df_generator = pd.read_csv(input_dir / "manifest.csv", chunksize=1)
-
     # See dft_pipeline.py for why these particular ray.init kwargs.
     ray.init(
         object_store_memory=256 * 1024 * 1024,
@@ -100,7 +98,7 @@ def main():
                  num_cpus=1),
     ])
 
-    executor = RayStreamGraphExecutor(graph, generator=df_generator)
+    executor = RayStreamGraphExecutor(graph, generator=lambda: pd.read_csv(input_dir / "manifest.csv", chunksize=1))
     cli_run(executor, args=args)
 
 
