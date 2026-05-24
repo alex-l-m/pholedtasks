@@ -192,9 +192,7 @@ def orca_force_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms
     _orca_setup(multiplicity, atoms, require_forces=True, settings=settings, nprocs=nprocs)
 
 # *_from_info variants pull nprocs out of atoms.info instead of taking it as a
-# (partial-bound) function argument. This is the hook scaling_pipeline.py uses
-# to drive per-row MPI rank counts off a manifest column -- the embed function
-# stashes the row's `nprocs` into atoms.info before this setup runs.
+# (partial-bound) function argument
 def orca_energy_setup_from_info(settings: str, multiplicity: int, atoms: Atoms) -> None:
     nprocs = atoms.info["nprocs"]
     _orca_setup(multiplicity, atoms, require_forces=False, settings=settings, nprocs=nprocs)
