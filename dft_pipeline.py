@@ -136,7 +136,7 @@ def main():
         include_dashboard=False,
         runtime_env={
             "working_dir": ".",
-            "excludes": ["result", "nixos.qcow2", "*.parquet"],
+            "excludes": [".venv", ".git", "__pycache__", "result", "nixos.qcow2", "*.parquet"],
         },
     )
 
