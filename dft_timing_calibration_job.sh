@@ -23,4 +23,4 @@ export NUMEXPR_NUM_THREADS=1
 python -u dft_timing_calibration_pipeline.py \
   --input-dir irppy3_mol2 \
   --settings omol \
-  -o dft_timing_calibration_out
+  -o dft_timing_calibration
