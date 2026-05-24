@@ -7,11 +7,6 @@
 #SBATCH --exclusive
 #SBATCH --time=24:00:00
 
-# Runs scaling_pipeline.py on a single 192-core Trillium node. The manifest
-# at irppy3_scaling/manifest.csv has one row per ORCA MPI rank count; rows'
-# nprocs values sum to 192 so the whole node is in use, with several ORCA
-# jobs of different sizes running concurrently.
-
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 orca/6.1.1
 
 source .venv/bin/activate
