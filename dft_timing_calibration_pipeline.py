@@ -98,7 +98,15 @@ def main():
                  num_cpus=1),
     ])
 
-    executor = RayStreamGraphExecutor(graph, generator=lambda: pd.read_csv(input_dir / "manifest.csv", chunksize=1))
+    def manifest_chunks():
+        df = pd.read_csv(input_dir / "manifest.csv")
+        df["mol2_path"] = df["mol2_path"].apply(
+            lambda p: str(Path(p) if Path(p).is_absolute() else input_dir / p)
+        )
+        for i in range(len(df)):
+            yield df.iloc[i:i + 1]
+
+    executor = RayStreamGraphExecutor(graph, generator=manifest_chunks)
     cli_run(executor, args=args)
 
 
