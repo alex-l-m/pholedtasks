@@ -1,2 +1,6 @@
-mol_id,mol2_path,formal_charge
-KAVJOH01,KAVJOH01.mol2,0
+mol_id,mol2_path,formal_charge,nprocs
+KAVJOH01_n8,KAVJOH01.mol2,0,8
+KAVJOH01_n16,KAVJOH01.mol2,0,16
+KAVJOH01_n24,KAVJOH01.mol2,0,24
+KAVJOH01_n48,KAVJOH01.mol2,0,48
+KAVJOH01_n96,KAVJOH01.mol2,0,96

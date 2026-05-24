@@ -6,7 +6,7 @@ from octahedral_embed.construction import ligate, make_bonds_dative
 from rdkit.Chem.rdmolops import AddHs
 
 
-def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
+def read_mol2(inpath: str, mol_id: str, charge: int, nprocs: int | None = None) -> Atoms:
     rdkit_mol = MolFromMol2File(inpath, sanitize=False, removeHs=False, cleanupSubstructures=False)
     assert rdkit_mol is not None
 
@@ -22,6 +22,11 @@ def read_mol2(inpath: str, mol_id: str, charge: int) -> Atoms:
 
     ase_mol.info["name"] = mol_id
     ase_mol.info["charge"] = int(charge)
+    # Optional fourth column for scaling_pipeline.py; orca_*_setup_from_info
+    # reads it back. Existing 3-arg callers (dft_pipeline.py, tblite_pipeline.py)
+    # leave it unset.
+    if nprocs is not None:
+        ase_mol.info["nprocs"] = int(nprocs)
 
     return ase_mol
 
