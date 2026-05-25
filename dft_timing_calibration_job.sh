@@ -5,8 +5,7 @@
 #SBATCH --ntasks-per-node=192
 #SBATCH --cpus-per-task=1
 #SBATCH --exclusive
-#SBATCH --partition=debug
-#SBATCH --time=01:00:00
+#SBATCH --time=24:00:00
 
 module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 orca/6.1.1
 
@@ -31,5 +30,5 @@ export UCX_VFS_ENABLE=n
 
 python -u dft_timing_calibration_pipeline.py \
   --input-dir irppy3_mol2 \
-  --settings fast \
+  --settings omol \
   -o dft_timing_calibration
