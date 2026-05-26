@@ -1,14 +1,18 @@
-"""ORCA-DFT phosphorescence pipeline, generalized over input datasets.
+"""ORCA-DFT phosphorescence pipeline, driven by a directory of extxyz files.
 
-This is the DFT analogue of ``tblite_pipeline.py``: same CLI surface, same
-manifest/partitioning/restart logic, but the ASE calculator is ORCA driven by
-the ``bluephos.setup`` ORCA helpers rather than tblite.
+Inputs are the per-geometry ``.xyz`` files emitted by ``physics_toxyz.R`` from a
+``lit_uma_geom_pipeline.py`` run: one extxyz frame per file, with ``charge=...``
+embedded on the comment line and the filename stem identifying the row (e.g.
+``IRPPY3_initial_geom.xyz`` vs ``IRPPY3_triplet_geom.xyz``). No manifest is
+read; everything needed is in the extxyz files themselves.
 
 CLI surface (in addition to the standard ``dplutils.cli`` flags):
 
-* ``--input-dir DIR`` (required): directory containing ``manifest.csv`` +
-  mol2 files (same convention as ``tblite_pipeline.py``).
-* ``--njobs`` / ``--jobnum``: deterministic hash partitioning across jobs.
+* ``--input-dir DIR`` (required): directory of ``*.xyz`` files. Each file
+  contributes one pipeline row; ``mol_id`` is the filename stem and the
+  formal charge is taken from the extxyz comment-line ``charge=`` field.
+* ``--njobs`` / ``--jobnum``: deterministic hash partitioning of the file
+  list across jobs.
 * ``--list``: print the rows this job would process and exit.
 * ``--settings {fast,omol,gxtb}`` (required): ORCA preset, forwarded to
   ``bluephos.setup.orca_energy_setup`` / ``orca_force_setup``. ``fast`` is a
@@ -17,12 +21,6 @@ CLI surface (in addition to the standard ``dplutils.cli`` flags):
 * ``--nprocs N`` (default 24): MPI ranks for each ORCA job. The Ray task is
   also given ``num_cpus=N`` so the cluster's CPU accounting lines up with
   what ORCA actually consumes.
-
-Manifest convention
--------------------
-``<input-dir>/manifest.csv`` must have columns ``mol_id, mol2_path,
-formal_charge``. ``mol2_path`` is interpreted relative to ``<input-dir>``
-(absolute paths are honored as-is).
 """
 
 import hashlib
@@ -32,10 +30,9 @@ from pathlib import Path
 
 import pandas as pd
 import ray
-from ase import Atoms
 from bluephos.action import energy, geometry_energy
 from bluephos.setup import orca_energy_setup, orca_force_setup
-from bluephos.embed import read_mol2
+from bluephos.embed import read_xyz
 from dplutils.cli import cli_run, get_argparser
 from dplutils.pipeline import PipelineGraph
 from dplutils.pipeline.ray import RayStreamGraphExecutor
@@ -50,15 +47,24 @@ def hash_bucket(mol_id: str, njobs: int) -> int:
     return int.from_bytes(digest, "big") % njobs
 
 
-def load_manifest(input_dir: Path) -> pd.DataFrame:
-    df = pd.read_csv(input_dir / "manifest.csv")
-    missing = {"mol_id", "mol2_path", "formal_charge"} - set(df.columns)
-    if missing:
-        raise ValueError(f"manifest missing columns: {sorted(missing)}")
-    df["mol2_path"] = df["mol2_path"].apply(
-        lambda p: str(Path(p) if Path(p).is_absolute() else input_dir / p)
-    )
-    return df
+def discover_xyz(input_dir: Path) -> pd.DataFrame:
+    """Build the input table from ``input_dir/*.xyz``.
+
+    Each .xyz file becomes one row. ``mol_id`` is the filename stem -- not the
+    extxyz ``name=`` field -- because the same source molecule typically has
+    several geometry-variant .xyz files (e.g. ``IRPPY3_initial_geom.xyz``,
+    ``IRPPY3_triplet_geom.xyz``) that all share an embedded name. ORCA's run
+    directory is derived from ``atoms.info["name"]`` and collisions raise;
+    using the filename stem keeps run dirs unique without parsing the file
+    here.
+    """
+    paths = sorted(input_dir.glob("*.xyz"))
+    if not paths:
+        raise ValueError(f"no .xyz files found in {input_dir}")
+    return pd.DataFrame({
+        "mol_id": [p.stem for p in paths],
+        "xyz_path": [str(p) for p in paths],
+    })
 
 
 def already_done(out_dir: Path) -> set:
@@ -71,7 +77,7 @@ def already_done(out_dir: Path) -> set:
 
 
 def select_inputs(args) -> pd.DataFrame:
-    df = load_manifest(args.input_dir)
+    df = discover_xyz(args.input_dir)
     in_bucket = df["mol_id"].astype(str).apply(
         lambda m: hash_bucket(m, args.njobs) == args.jobnum
     )
@@ -83,7 +89,8 @@ def select_inputs(args) -> pd.DataFrame:
 def parse_args():
     ap = get_argparser()
     ap.add_argument("--input-dir", required=True, type=Path,
-                    help="directory containing manifest.csv and mol2 files")
+                    help="directory of single-frame extxyz files (*.xyz); "
+                         "one row per file, mol_id is the filename stem")
     ap.add_argument("--njobs", type=int, default=1,
                     help="total number of partitioned jobs (default 1 = no partitioning)")
     ap.add_argument("--jobnum", type=int, default=0,
@@ -129,7 +136,7 @@ def main():
     # only passes small extxyz strings, and the default reservation triggers
     # OOM kills. include_dashboard=False: skips the dashboard process
     # (~100 MB RSS). runtime_env.working_dir: lets workers import the in-repo
-    # `bluephos` package and resolve relative mol2 paths. excludes keeps the
+    # `bluephos` package and resolve relative xyz paths. excludes keeps the
     # upload small (the "result" symlink is the NixOS system closure).
     ray.init(
         object_store_memory=256 * 1024 * 1024,
@@ -146,7 +153,7 @@ def main():
     ground_setup = partial(orca_energy_setup, args.settings, args.nprocs, 1)
     triplet_setup = partial(orca_force_setup, args.settings, args.nprocs, 3)
     graph = PipelineGraph([
-        embed_task(read_mol2, ("mol2_path", "mol_id", "formal_charge"), "initial_geom"),
+        embed_task(read_xyz, ("xyz_path", "mol_id"), "initial_geom"),
         ase_task((triplet_setup, geometry_energy), "initial_geom",
                  ("triplet_geom", "triplet_energy"), num_cpus=args.nprocs),
         ase_task((ground_setup, energy), "triplet_geom", "ground_energy",

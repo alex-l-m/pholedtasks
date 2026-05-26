@@ -1,9 +1,43 @@
+from typing import Literal, cast
+
+import ase.io
 from ase import Atoms
-from typing import Literal
 from octahedral_embed import octahedral_embed
 from rdkit.Chem.rdmolfiles import MolFromMol2File, MolFromSmiles
 from octahedral_embed.construction import ligate, make_bonds_dative
 from rdkit.Chem.rdmolops import AddHs
+
+
+def read_xyz(xyz_path: str, mol_id: str) -> Atoms:
+    """Read a single-frame extxyz file (as written by ``physics_toxyz.R``).
+
+    The extxyz comment line is expected to carry ``charge=...`` -- the
+    geomscreen pipeline serializes ``atoms.info["charge"]`` into it, so any
+    .xyz file emitted via ``geomscreen``'s ``_write_extxyz`` on Atoms built by
+    ``read_mol2`` will have it.
+
+    ``info["name"]`` is overwritten with the supplied ``mol_id`` rather than
+    trusted from the file. Two .xyz files derived from the same source
+    molecule (e.g. ``IRPPY3_initial_geom.xyz`` and ``IRPPY3_triplet_geom.xyz``)
+    share an embedded ``name``, but ``bluephos.setup._orca_setup`` constructs
+    its per-job run directory from ``info["name"]``; collisions there raise.
+    Using the caller-supplied (filename-stem) ``mol_id`` keeps run dirs
+    unique across geometry variants.
+
+    Any ``SinglePointCalculator`` reconstructed from extxyz columns (e.g. the
+    UMA energies/forces left behind by ``lit_uma_geom_pipeline.py``) is
+    discarded; the next pipeline step is expected to attach its own
+    calculator.
+    """
+    atoms = cast(Atoms, ase.io.read(xyz_path, format="extxyz", index=0))
+    if "charge" not in atoms.info:
+        raise ValueError(
+            f"{xyz_path}: extxyz info line missing required 'charge' field"
+        )
+    atoms.info["name"] = mol_id
+    atoms.info["charge"] = int(atoms.info["charge"])
+    atoms.calc = None
+    return atoms
 
 
 def read_mol2(inpath: str, mol_id: str, charge: int, nprocs: int | None = None) -> Atoms:
