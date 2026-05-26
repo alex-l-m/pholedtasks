@@ -51,7 +51,6 @@ four GPUs (4 replicas * 1 GPU + 8 CPUs each = 32 CPUs reserved), leaving
 ~64 CPUs for ``fairchem_task`` workers (each requests ``num_cpus=1``).
 """
 
-import sys
 from functools import partial
 from pathlib import Path
 
@@ -72,9 +71,6 @@ from bluephos.setup import MODEL, uma_setup
 
 INPUT_DIR = Path("mol2")
 
-# Row batch size for the dplutils pipeline tasks.
-B = 32
-
 # Threads per worker for the ThreadPoolExecutor inside each fairchem_task.
 # Matches batch_test.py.
 CLIENT_MAX_WORKERS = 16
@@ -83,102 +79,64 @@ CLIENT_MAX_WORKERS = 16
 SERVER_NAME = "predict-server"
 
 
-def load_manifest() -> pd.DataFrame:
-    """Read mol2/manifest.csv, resolve mol2 paths, normalize the charge column.
-
-    The manifest convention from build_lit_manifest.py uses ``formal_charge``
-    (matching dft_pipeline.py / tblite_pipeline.py); physics_tocsv.R projects
-    to ``charge``. Rename here so the parquet carries the column under the
-    name the R script expects, without changing the on-disk manifest format.
-    """
-    df = pd.read_csv(INPUT_DIR / "manifest.csv")
-    df["mol2_path"] = df["mol2_path"].apply(
-        lambda p: str(Path(p) if Path(p).is_absolute() else INPUT_DIR / p)
-    )
-    df = df.rename(columns={"formal_charge": "charge"})
-    return df
+# Read mol2/manifest.csv
+df = pd.read_csv(INPUT_DIR / "manifest.csv")
+df["mol2_path"] = df["mol2_path"].apply(
+    lambda p: INPUT_DIR / p
+)
 
 
-def already_done(out_dir: Path) -> set:
-    """mol_ids that have completed the full chain (= present in any parquet)."""
-    if not out_dir.exists():
-        return set()
-    seen: set = set()
-    for p in out_dir.glob("*.parquet"):
-        seen.update(pd.read_parquet(p, columns=["mol_id"])["mol_id"])
-    return seen
+# Common kwargs for every fairchem_task. num_gpus=0 because the GPUs are
+# held by the Ray Serve deployment (fairchem_task asserts this).
+fc = dict(
+    server=SERVER_NAME,
+    client_max_workers=CLIENT_MAX_WORKERS,
+    num_cpus=1,
+    num_gpus=0
+)
+graph = PipelineGraph([
+    # Crystal geometry from the .mol2 file.
+    embed_task(
+        read_mol2,
+        ("mol2_path", "mol_id", "charge"),
+        "initial_geom",
+        num_cpus=1
+    ),
+    # Singlet and triplet energies at the crystal geometry.
+    fairchem_task(
+        (partial(uma_setup, 1), energy),
+        "initial_geom", "initial_geom_ground_energy", **fc,
+    ),
+    fairchem_task(
+        (partial(uma_setup, 3), energy),
+        "initial_geom", "initial_geom_triplet_energy", **fc,
+    ),
+    # Ground-state geometry: mult=1 optimization from the crystal.
+    fairchem_task(
+        (partial(uma_setup, 1), geometry_energy),
+        "initial_geom", ("ground_geom", "ground_geom_ground_energy"), **fc,
+    ),
+    # Triplet energy at the ground-state geometry.
+    fairchem_task(
+        (partial(uma_setup, 3), energy),
+        "ground_geom", "ground_geom_triplet_energy", **fc,
+    ),
+    # Triplet-state geometry: mult=3 optimization from the ground geometry.
+    # The output column names triplet_geom / triplet_energy are what
+    # physics_toxyz.R / physics_tocsv.R project to.
+    fairchem_task(
+        (partial(uma_setup, 3), geometry_energy),
+        "ground_geom", ("triplet_geom", "triplet_energy"), **fc,
+    ),
+    # Singlet energy at the triplet-state geometry. The column is named
+    # ``ground_energy`` to match physics_tocsv.R's vertical-excitation
+    # naming convention (singlet @ triplet-optimized geometry).
+    fairchem_task(
+        (partial(uma_setup, 1), energy),
+        "triplet_geom", "ground_energy", **fc,
+    ),
+])
 
-
-def build_graph() -> PipelineGraph:
-    # Common kwargs for every fairchem_task. num_gpus=0 because the GPUs are
-    # held by the Ray Serve deployment (fairchem_task asserts this).
-    fc = dict(
-        server=SERVER_NAME,
-        client_max_workers=CLIENT_MAX_WORKERS,
-        num_cpus=1,
-        num_gpus=0,
-        batch_size=B,
-    )
-    return PipelineGraph([
-        # Crystal geometry from the .mol2 file.
-        embed_task(
-            read_mol2,
-            ("mol2_path", "mol_id", "charge"),
-            "initial_geom",
-            num_cpus=1,
-            batch_size=B,
-        ),
-        # Singlet and triplet energies at the crystal geometry.
-        fairchem_task(
-            (partial(uma_setup, 1), energy),
-            "initial_geom", "initial_geom_ground_energy", **fc,
-        ),
-        fairchem_task(
-            (partial(uma_setup, 3), energy),
-            "initial_geom", "initial_geom_triplet_energy", **fc,
-        ),
-        # Ground-state geometry: mult=1 optimization from the crystal.
-        fairchem_task(
-            (partial(uma_setup, 1), geometry_energy),
-            "initial_geom", ("ground_geom", "ground_geom_ground_energy"), **fc,
-        ),
-        # Triplet energy at the ground-state geometry.
-        fairchem_task(
-            (partial(uma_setup, 3), energy),
-            "ground_geom", "ground_geom_triplet_energy", **fc,
-        ),
-        # Triplet-state geometry: mult=3 optimization from the ground geometry.
-        # The output column names triplet_geom / triplet_energy are what
-        # physics_toxyz.R / physics_tocsv.R project to.
-        fairchem_task(
-            (partial(uma_setup, 3), geometry_energy),
-            "ground_geom", ("triplet_geom", "triplet_energy"), **fc,
-        ),
-        # Singlet energy at the triplet-state geometry. The column is named
-        # ``ground_energy`` to match physics_tocsv.R's vertical-excitation
-        # naming convention (singlet @ triplet-optimized geometry).
-        fairchem_task(
-            (partial(uma_setup, 1), energy),
-            "triplet_geom", "ground_energy", **fc,
-        ),
-    ])
-
-
-args = cli.get_argparser().parse_args()
-graph = build_graph()
-
-# --info just prints pipeline info; no cluster or GPU server needed.
-if args.info:
-    executor = RayStreamGraphExecutor(graph, generator=lambda: iter([]))
-    cli.cli_run(executor, args=args)
-    return
-
-df = load_manifest()
-seen = already_done(Path(args.out_dir))
-todo = df[~df["mol_id"].isin(seen)].reset_index(drop=True)
-if len(todo) == 0:
-    print("nothing to do (all rows already in out-dir)", file=sys.stderr)
-    return
 
 # Single Trillium GPU node. Matches batch_test.py + trillium_gpu_test.sh.
 ray.init(
@@ -190,9 +148,8 @@ ray.init(
 
 # Reserve all four GPUs for batched UMA inference. Each fairchem_task in
 # the graph forwards its per-row predictions here.
-gpu_predict_unit = pretrained_mlip.get_predict_unit(MODEL, device="cuda")
 start_fairchem_batch_server(
-    gpu_predict_unit,
+    pretrained_mlip.get_predict_unit(MODEL, device="cuda"),
     server=SERVER_NAME,
     serve_cpus=8,
     serve_gpus=1,
@@ -201,9 +158,4 @@ start_fairchem_batch_server(
     batch_wait_timeout_s=0.1,
 )
 
-def todo_generator():
-    for start in range(0, len(todo), B):
-        yield todo.iloc[start:start + B]
-
-executor = RayStreamGraphExecutor(graph, generator=todo_generator)
-cli.cli_run(executor, args=args)
+cli.cli_run(RayStreamGraphExecutor(graph, generator=lambda: (df.iloc[[i]] for i in range(len(df))))
