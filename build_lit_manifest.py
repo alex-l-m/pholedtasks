@@ -36,7 +36,7 @@ def main() -> None:
     df = df[keep]
 
     manifest = df[["mol_id", "structure_path", "formal_charge"]].rename(
-        columns={"structure_path": "mol2_path"}
+        columns={"structure_path": "mol2_path", "formal_charge": "charge"}
     )
     out = lit_dir / "manifest.csv"
     manifest.to_csv(out, index=False)
