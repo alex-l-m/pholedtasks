@@ -1,0 +1,20 @@
+#!/bin/bash
+#SBATCH --account=rrg-ovoznyy
+#SBATCH --job-name=lit-uma-geom
+#SBATCH --nodes=1
+#SBATCH --gpus-per-node=4
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=96
+#SBATCH --time=24:00:00
+module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6
+source .venv/bin/activate
+
+export OMP_NUM_THREADS=1
+export MKL_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export VECLIB_MAXIMUM_THREADS=1
+export NUMEXPR_NUM_THREADS=1
+
+export RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
+
+python -u lit_uma_geom_pipeline.py -o lit_uma_geom
