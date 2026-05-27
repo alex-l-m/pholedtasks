@@ -45,9 +45,7 @@ SERVER_NAME = "predict-server"
 
 # Read mol2/manifest.csv
 df = pd.read_csv(INPUT_DIR / "manifest.csv")
-df["mol2_path"] = df["mol2_path"].apply(
-    lambda p: INPUT_DIR / p
-)
+df["mol2_path"] = df["mol2_path"].apply(lambda p: str(INPUT_DIR / p))
 
 
 graph = PipelineGraph([

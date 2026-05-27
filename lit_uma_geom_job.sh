@@ -7,7 +7,9 @@
 #SBATCH --cpus-per-task=96
 #SBATCH --partition=debug
 #SBATCH --time=00:30:00
-module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6
+
+module load StdEnv/2023 gcc/12.3 openmpi/4.1.5 cuda/12.6 r/4.5.0
+
 source .venv/bin/activate
 
 export OMP_NUM_THREADS=1
