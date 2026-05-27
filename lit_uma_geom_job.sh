@@ -18,3 +18,6 @@ export NUMEXPR_NUM_THREADS=1
 export RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
 
 python -u lit_uma_geom_pipeline.py -o lit_uma_geom
+
+Rscript lit_uma_geom_tocsv.R lit_uma_geom
+Rscript lit_uma_geom_toxyz.R lit_uma_geom

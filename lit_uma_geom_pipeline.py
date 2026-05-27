@@ -50,50 +50,66 @@ df["mol2_path"] = df["mol2_path"].apply(
 )
 
 
-# Common kwargs for every fairchem_task. num_gpus=0 because the GPUs are
-# held by the Ray Serve deployment (fairchem_task asserts this).
-fc = dict(
-    server=SERVER_NAME,
-    client_max_workers=CLIENT_MAX_WORKERS,
-    num_cpus=1,
-    num_gpus=0
-)
 graph = PipelineGraph([
     # Crystal geometry from the .mol2 file.
     embed_task(
         read_mol2,
         ("mol2_path", "mol_id", "charge"),
-        "initial_geom",
-        num_cpus=1
+        "crystal_geom",
+        num_cpus=1,
     ),
     # Singlet and triplet energies at the crystal geometry.
     fairchem_task(
         (partial(uma_setup, 1), energy),
-        "crystal_geom", "crystal_geom_ground_energy", **fc,
+        "crystal_geom", "crystal_geom_ground_energy",
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
     fairchem_task(
         (partial(uma_setup, 3), energy),
-        "crystal_geom", "crystal_geom_triplet_energy", **fc,
+        "crystal_geom", "crystal_geom_triplet_energy",
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
     # Ground-state geometry: mult=1 optimization from the crystal.
     fairchem_task(
         (partial(uma_setup, 1), geometry_energy),
-        "crystal_geom", ("ground_geom", "ground_geom_ground_energy"), **fc,
+        "crystal_geom", ("ground_geom", "ground_geom_ground_energy"),
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
     # Triplet energy at the ground-state geometry.
     fairchem_task(
         (partial(uma_setup, 3), energy),
-        "ground_geom", "ground_geom_triplet_energy", **fc,
+        "ground_geom", "ground_geom_triplet_energy",
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
     # Triplet-state geometry: mult=3 optimization from the ground geometry.
     fairchem_task(
         (partial(uma_setup, 3), geometry_energy),
-        "ground_geom", ("triplet_geom", "triplet_geom_triplet_energy"), **fc,
+        "ground_geom", ("triplet_geom", "triplet_geom_triplet_energy"),
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
-    # Singlet energy at the triplet-state geometry. The column is named
+    # Singlet energy at the triplet-state geometry.
     fairchem_task(
         (partial(uma_setup, 1), energy),
-        "triplet_geom", "triplet_geom_ground_energy", **fc,
+        "triplet_geom", "triplet_geom_ground_energy",
+        server=SERVER_NAME,
+        client_max_workers=CLIENT_MAX_WORKERS,
+        num_cpus=1,
+        num_gpus=0,
     ),
 ])
 
