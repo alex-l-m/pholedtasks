@@ -10,9 +10,8 @@ are excluded from benchmark analyses. ``property_db.csv`` already drops rows
 without a wavelength and without a structure, so we only need to filter on
 ``formulas_match`` and ``structures_match`` here.
 
-Writes ``mol2/manifest.csv`` with the columns dft_pipeline.py
-expects (``mol_id, mol2_path, formal_charge``). ``mol2_path`` is rewritten
-to contain basenames of files.
+Writes ``mol2/manifest.csv`` with columns ``mol_id, mol2_path, charge``.
+``mol2_path`` is rewritten to contain basenames of files.
 """
 
 from pathlib import Path

@@ -158,4 +158,4 @@ start_fairchem_batch_server(
     batch_wait_timeout_s=0.1,
 )
 
-cli.cli_run(RayStreamGraphExecutor(graph, generator=lambda: (df.iloc[[i]] for i in range(len(df))))
+cli.cli_run(RayStreamGraphExecutor(graph, generator=lambda: (df.iloc[[i]] for i in range(len(df)))))
