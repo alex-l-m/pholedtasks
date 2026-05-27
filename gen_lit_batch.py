@@ -37,7 +37,7 @@ export VECLIB_MAXIMUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1
 
 python -u dft_pipeline.py \\
-  --input-dir lit_input_dir \\
+  --input-dir lit_uma_geom-out-xyz \\
   --settings omol \\
   --nprocs 24 \\
   --njobs {njobs} \\
