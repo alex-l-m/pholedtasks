@@ -21,34 +21,72 @@ wavelength2energy <- function(x)
   return(ev)
 }
 
-results <- read_csv('out.csv', col_types = cols( 
-    mol_id = col_character(), 
-    doi = col_character(), 
-    wavelength = col_double(), 
-    plqy = col_double(), 
-    lifetime = col_double(), 
-    deposition_number = col_double(), 
-    csd_refcode = col_character(), 
-    csd_doi = col_character(), 
-    structure_entry = col_character(), 
-    structure_path = col_character(), 
-    formal_charge = col_double(), 
-    formulas_match = col_logical(), 
-    structures_match = col_logical(), 
-    initial_geom = col_character(), 
-    initial_geom_status = col_character(), 
-    initial_geom_error = col_character(), 
-    initial_geom_walltime = col_double(), 
-    ground_energy = col_double(), 
-    ground_energy_status = col_character(), 
-    ground_energy_error = col_character(), 
-    ground_energy_walltime = col_double(), 
-    triplet_energy = col_double(), 
-    triplet_energy_status = col_character(), 
-    triplet_energy_error = col_character(), 
-    triplet_energy_walltime = col_double() 
-)) 
+library(readr)
 
+csv_path <- "combined_results.csv"
+
+# Read only the header to get the actual column names (fast)
+nms <- names(read_csv(csv_path, n_max = 0, show_col_types = FALSE))
+
+# Explicitly typed columns you care about
+base_cols <- list(
+  mol_id = col_character(),
+  doi = col_character(),
+
+  wavelength = col_double(),
+  plqy = col_double(),
+  lifetime = col_double(),
+  deposition_number = col_double(),
+
+  csd_refcode = col_character(),
+  csd_doi = col_character(),
+  structure_entry = col_character(),
+  structure_path = col_character(),
+
+  formal_charge = col_double(),
+  formulas_match = col_logical(),
+  structures_match = col_logical(),
+
+  initial_geom = col_character(),
+
+  # These are used later in computed_gap; strongly recommend typing them explicitly
+  ground_energy = col_double(),
+  triplet_energy = col_double(),
+
+  # Your "extra" columns
+  unoptimized_uma_ground_energy = col_double(),
+  unoptimized_uma_triplet_energy = col_double(),
+  uma_optimized_geom = col_character(),
+  optimized_uma_ground_energy = col_double(),
+  optimized_uma_triplet_energy = col_double(),
+  uma_geom_orca_ground_energy = col_double(),
+  uma_geom_orca_triplet_energy = col_double()
+)
+
+# IMPORTANT: avoid errors if some "extra" columns are absent in a given file
+base_cols <- base_cols[names(base_cols) %in% nms]
+
+# Suffix-driven typing (expand to real names; no tidyselect inside cols())
+status_cols   <- grep("_status$",   nms, value = TRUE)
+error_cols    <- grep("_error$",    nms, value = TRUE)
+walltime_cols <- grep("_walltime$", nms, value = TRUE)
+
+suffix_cols <- c(
+  setNames(rep(list(col_character()), length(status_cols)),   status_cols),
+  setNames(rep(list(col_character()), length(error_cols)),    error_cols),
+  setNames(rep(list(col_double()),    length(walltime_cols)), walltime_cols)
+)
+
+# Combine; if there are duplicates, keep the last definition
+spec_list <- c(base_cols, suffix_cols)
+spec_list <- spec_list[!duplicated(names(spec_list), fromLast = TRUE)]
+
+results_cols <- do.call(cols, c(list(.default = col_guess()), spec_list))
+# If you want unknown columns to always come in as character instead of guessing:
+# results_cols <- do.call(cols, c(list(.default = col_character()), spec_list))
+
+results <- read_csv(csv_path, col_types = results_cols) |>
+    filter(structures_match, formulas_match)
 # Make a directory to store xyz files (it may already exist)
 dir.create('xyz_files', showWarnings = FALSE)
 # Delete any xyz files that it currently contains
