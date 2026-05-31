@@ -1,8 +1,8 @@
-from ase.optimize import BFGS
+from sella import Sella
 from ase import Atoms
 
 def optimize_geometry(atoms: Atoms) -> None:
-    opt = BFGS(atoms, logfile=None, trajectory=None, maxstep=0.1)
+    opt = Sella(atoms, logfile=None, trajectory=None, order=0, internal=True)
     converged = opt.run(fmax=0.05, steps=500)
     if not converged:
         mol_id = atoms.info["name"]

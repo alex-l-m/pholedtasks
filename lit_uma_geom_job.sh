@@ -20,6 +20,13 @@ export NUMEXPR_NUM_THREADS=1
 
 export RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO=0
 
+# Don't use GPU for Sella, to keep things simple
+export SELLA_DISABLE_GPU=1
+
+# Set Sella cache, since the default is in the home directory, which seems not
+# to be writable from the login node
+export JAX_COMPILATION_CACHE_DIR=/scratch/alexlm/sella_cache
+
 python build_lit_manifest.py
 
 # This pipeline is meant to run in a single job without restarting

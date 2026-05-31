@@ -13,12 +13,14 @@ dependencies = [
     "setuptools<82",
     "pandas>=3.0.1",
     "pyarrow>=24.0.0",
+    "sella",
 ]
 
 [tool.uv.sources]
 geomscreen = { git = "https://github.com/alex-l-m/geomscreen" }
 octahedral-embed = { git = "https://github.com/alex-l-m/octahedral-embed" }
 fairchem-core = { git = "https://github.com/facebookresearch/fairchem.git", subdirectory = "packages/fairchem-core" }
+sella = { path = "/scratch/alexlm/sella", editable = true }
 
 [dependency-groups]
 dev = [
