@@ -13,7 +13,11 @@ from ase.calculators.orca import ORCA, OrcaProfile
 
 def tblite_setup(multiplicity: int, atoms: Atoms) -> None:
     from tblite.ase import TBLite
-    atoms.calc = TBLite(multiplicity=multiplicity)
+    # verbosity=0: the default dumps a per-cycle SCF table to stdout for every
+    # single point, which is hundreds of lines per geometry optimization step.
+    atoms.calc = TBLite(charge=atoms.info["charge"],
+                        multiplicity=multiplicity,
+                        verbosity=0)
 
 # ----------------------------
 # UMA
