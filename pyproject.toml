@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "ase>=3.27.0",
+    "bluephos",
     "geomscreen",
     "octahedral-embed",
     "rdkit>=2025.9.4",
@@ -16,6 +17,11 @@ dependencies = [
 ]
 
 [tool.uv]
+# This repo is a collection of pipeline scripts, not a distribution. The only
+# importable library code is the `bluephos` subdirectory, which is its own
+# project and is depended on below as an editable path.
+package = false
+
 # sella's build backend requires `scipy < 1.15`, but unconstrained numpy (2.4.x)
 # forces the resolver back to scipy 1.6.1 — the last release without a numpy
 # upper bound — which is sdist-only and fails to build without BLAS/LAPACK.
@@ -23,6 +29,7 @@ dependencies = [
 build-constraint-dependencies = ["numpy<2.3"]
 
 [tool.uv.sources]
+bluephos = { path = "bluephos", editable = true }
 geomscreen = { git = "https://github.com/alex-l-m/geomscreen" }
 octahedral-embed = { git = "https://github.com/alex-l-m/octahedral-embed" }
 fairchem-core = { git = "https://github.com/facebookresearch/fairchem.git", subdirectory = "packages/fairchem-core" }
