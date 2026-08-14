@@ -1,41 +1,25 @@
 [project]
-name = "pipelines"
+name = "pholedtasks"
 version = "0.1.0"
-description = "Add your description here"
+description = "Embedding, ASE calculator setup, and geometry/energy actions for phosphorescent Ir complexes"
 readme = "README.md"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11"
 dependencies = [
     "ase>=3.27.0",
-    "bluephos",
-    "geomscreen",
     "octahedral-embed",
     "rdkit>=2025.9.4",
-    "ray>=2.55",
-    "setuptools<82",
-    "pandas>=3.0.1",
-    "pyarrow>=24.0.0",
+    "sella",
 ]
 
-[tool.uv]
-# This repo is a collection of pipeline scripts, not a distribution. The only
-# importable library code is the `bluephos` subdirectory, which is its own
-# project and is depended on below as an editable path.
-package = false
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
 
-# sella's build backend requires `scipy < 1.15`, but unconstrained numpy (2.4.x)
-# forces the resolver back to scipy 1.6.1 — the last release without a numpy
-# upper bound — which is sdist-only and fails to build without BLAS/LAPACK.
-# Capping numpy for build environments lets scipy 1.14.1 (wheels) be selected.
-build-constraint-dependencies = ["numpy<2.3"]
+# `pholedtasks.setup` imports tblite and fairchem.core lazily, inside the setup
+# functions that need them, so neither is a hard dependency here — a consumer
+# that calls tblite_setup or the uma_* setups supplies its own. Keeping them
+# out avoids dragging torch into every environment that only wants ORCA.
 
 [tool.uv.sources]
-bluephos = { path = "bluephos", editable = true }
-geomscreen = { git = "https://github.com/alex-l-m/geomscreen" }
 octahedral-embed = { git = "https://github.com/alex-l-m/octahedral-embed" }
-fairchem-core = { git = "https://github.com/facebookresearch/fairchem.git", subdirectory = "packages/fairchem-core" }
-
-[dependency-groups]
-dev = [
-    "ipython>=9.10.0",
-]
-tblite = ["tblite"]
+sella = { git = "https://github.com/zadorlab/sella" }

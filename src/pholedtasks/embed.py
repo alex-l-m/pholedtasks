@@ -19,7 +19,7 @@ def read_xyz(xyz_path: str, mol_id: str) -> Atoms:
     ``info["name"]`` is overwritten with the supplied ``mol_id`` rather than
     trusted from the file. Two .xyz files derived from the same source
     molecule (e.g. ``IRPPY3_initial_geom.xyz`` and ``IRPPY3_triplet_geom.xyz``)
-    share an embedded ``name``, but ``bluephos.setup._orca_setup`` constructs
+    share an embedded ``name``, but ``pholedtasks.setup._orca_setup`` constructs
     its per-job run directory from ``info["name"]``; collisions there raise.
     Using the caller-supplied (filename-stem) ``mol_id`` keeps run dirs
     unique across geometry variants.
