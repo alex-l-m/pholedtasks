@@ -72,13 +72,37 @@ def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
 #   "gxtb"  -- g-xTB reference method: wB97M-V / def2-TZVPPD (extra
 #              polarization vs OMol25). Use this if you want ORCA reference
 #              calculations to validate against g-xTB outputs.
-#   "fast"  -- B3LYP / LANL2DZ. Much cheaper, useful for smoke tests and
-#              quick sanity checks. NOT consistent with either MLIP's training
-#              data -- do not mix these energies with UMA/g-xTB results.
+#   "b3lyp" -- B3LYP / LANL2DZ. Cheaper than the reference presets, but not
+#              cheap: it predates the RIJCOSX line above, so its exact exchange
+#              runs through four-center integrals, and on an 82-atom Ir complex
+#              a single triplet gradient still costs minutes. Kept because
+#              earlier runs used it. It was called "fast", which it is not --
+#              use "quick" if that is what you want.
+#   "quick" -- PBE / MINIX, RI-J + def2/J + DEFGRID1 + LooseSCF. The
+#              smoke-test preset: ~18 s for the triplet gradient that "b3lyp"
+#              needs minutes for (same molecule, both on 24 ranks). Ordinary
+#              settings only -- same %pal/MPI launch, same ORCA SCF, same ASE
+#              output parsing as every other preset.
+#
+#              Measured on irppy3_fac, one triplet gradient, 24 ranks:
+#                PBE/def2-SV(P)  35.7 s        MINIX is the whole win; basis
+#                PBE/MINIX       17.8 s        dominates and everything else
+#                LDA/MINIX       16.9 s        is inside the noise (NoPop
+#                                              saves ~0.5 s, NoTRAH is worse).
+#              MINIX is the minimal basis HF-3c is built on -- 236 functions
+#              for these 82 atoms -- and still carries an ECP for Ir. At this
+#              size the job no longer scales with ranks (4 ranks was 20.9 s),
+#              so the remaining cost is ~2.5 s ORCA startup plus SCF+gradient.
+#
+#              LooseSCF rather than SloppySCF: identical wall time here, and
+#              sloppier convergence risks gradient noise that Sella has to
+#              optimize through. A minimal-basis GGA is not a defensible
+#              number for anything -- this is for exercising the pipeline.
 _ORCA_SIMPLEINPUTS: Final[dict[str, str]] = {
     "omol": "UKS wB97M-V def2-TZVPD RIJCOSX def2/J DEFGRID3",
     "gxtb": "UKS wB97M-V def2-TZVPPD RIJCOSX def2/J DEFGRID3",
-    "fast": "B3LYP LANL2DZ",
+    "b3lyp": "B3LYP LANL2DZ",
+    "quick": "UKS PBE MINIX def2/J DEFGRID1 LooseSCF",
 }
 
 _ORCA_BLOCKS_TEMPLATE: Final[str] = """%pal
@@ -115,8 +139,12 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
       - settings: which method preset to use. One of:
           "omol" -- OMol25 reference (wB97M-V/def2-TZVPD)
           "gxtb" -- g-xTB reference (wB97M-V/def2-TZVPPD)
-          "fast" -- cheap smoke-test method (B3LYP/LANL2DZ); not consistent
-                    with either MLIP's training data.
+          "b3lyp" -- B3LYP/LANL2DZ; cheaper than the references but still
+                    minutes per gradient. Formerly called "fast".
+          "quick" -- PBE/MINIX, RI-J + DEFGRID1 + LooseSCF; the fast
+                    smoke-test preset, ~18 s per triplet gradient. Neither
+                    it nor "b3lyp" is consistent with either MLIP's
+                    training data.
       - nprocs: number of MPI ranks to give ORCA (the %pal block and the
         `--host <host>:<nprocs>` slot count are both filled from this).
 
