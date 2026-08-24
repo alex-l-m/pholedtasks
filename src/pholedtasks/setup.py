@@ -128,9 +128,12 @@ class HostPinnedOrcaProfile(OrcaProfile):
             return [inputfile, self._mpi_options]
         return [inputfile]
 
-def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings: str, nprocs: int) -> None:
+DEFAULT_ORCA_RUN_ROOT: Final[str] = "orca_runs"
+
+def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings: str,
+                nprocs: int, run_root: str | Path = DEFAULT_ORCA_RUN_ROOT) -> None:
     """
-    Attach an ORCA ASE calculator to `atoms`, writing files under ./orca_runs/<job_id>/.
+    Attach an ORCA ASE calculator to `atoms`, writing files under <run_root>/<job_id>/.
 
     Required inputs:
       - multiplicity: total spin multiplicity (will be cast to int)
@@ -147,6 +150,10 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
                     training data.
       - nprocs: number of MPI ranks to give ORCA (the %pal block and the
         `--host <host>:<nprocs>` slot count are both filled from this).
+      - run_root: parent directory for the per-job run directories. Relative
+        paths resolve against the *worker's* cwd, which under Ray is a
+        throwaway copy of the working dir under /tmp that is deleted when the
+        cluster shuts down -- pass an absolute path to keep the ORCA outputs.
 
     Assumptions:
       - ORCA binary is available at: $EBROOTORCA/orca (and environment is correctly set).
@@ -176,9 +183,11 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
 
     job_id = f"{geometry_name}_{outcol_name}"
 
-    run_dir = Path("orca_runs") / job_id
+    run_dir = Path(run_root) / job_id
     if run_dir.exists():
         raise RuntimeError(f"Run directory {run_dir} already exists")
+    # ASE creates the leaf directory itself but not missing parents.
+    run_dir.parent.mkdir(parents=True, exist_ok=True)
 
     orca_exec_path = str(Path(os.environ["EBROOTORCA"]) / "orca")
 
@@ -217,18 +226,26 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
         orcablocks=orca_blocks,
     )
 
-def orca_energy_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings, nprocs=nprocs)
+def orca_energy_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms, *,
+                      run_root: str | Path = DEFAULT_ORCA_RUN_ROOT) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings,
+                nprocs=nprocs, run_root=run_root)
 
-def orca_force_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms) -> None:
-    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings, nprocs=nprocs)
+def orca_force_setup(settings: str, nprocs: int, multiplicity: int, atoms: Atoms, *,
+                     run_root: str | Path = DEFAULT_ORCA_RUN_ROOT) -> None:
+    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings,
+                nprocs=nprocs, run_root=run_root)
 
 # *_from_info variants pull nprocs out of atoms.info instead of taking it as a
 # (partial-bound) function argument
-def orca_energy_setup_from_info(settings: str, multiplicity: int, atoms: Atoms) -> None:
+def orca_energy_setup_from_info(settings: str, multiplicity: int, atoms: Atoms, *,
+                                run_root: str | Path = DEFAULT_ORCA_RUN_ROOT) -> None:
     nprocs = atoms.info["nprocs"]
-    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings, nprocs=nprocs)
+    _orca_setup(multiplicity, atoms, require_forces=False, settings=settings,
+                nprocs=nprocs, run_root=run_root)
 
-def orca_force_setup_from_info(settings: str, multiplicity: int, atoms: Atoms) -> None:
+def orca_force_setup_from_info(settings: str, multiplicity: int, atoms: Atoms, *,
+                               run_root: str | Path = DEFAULT_ORCA_RUN_ROOT) -> None:
     nprocs = atoms.info["nprocs"]
-    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings, nprocs=nprocs)
+    _orca_setup(multiplicity, atoms, require_forces=True, settings=settings,
+                nprocs=nprocs, run_root=run_root)
