@@ -199,12 +199,25 @@ def _orca_setup(multiplicity: int, atoms: Atoms, require_forces: bool, settings:
     # divides the node into 1 CPU tasks (sbatch --ntasks-per-node=192,
     # --cpus-per-task=1)
     #
+    # --mca pml ob1: take UCX out of the message path entirely. Every ORCA job
+    # here is pinned to a single host, so its ranks only ever talk over shared
+    # memory, and the UCX PML buys nothing. It does cost something: on Trillium
+    # the OpenMPI 4.1.5 + UCX 1.14.1 stack segfaults inside UCX's diagnostic
+    # VFS thread (ucs_vfs_fuse_thread_func -> ucs_vfs_sock_get_address, which
+    # calls getpwuid via nss_sss) under the concurrent forks of many ORCA
+    # ranks. Selecting ob1 makes OpenMPI use its BTLs instead, and on one host
+    # that is shared memory plus loopback.
+    #
+    # The shared-memory BTL is deliberately NOT named here: it is `vader` in
+    # OpenMPI 4.1 and `sm` in 5.0, so pinning it would work on one and break on
+    # the other. Letting ob1 choose keeps this correct on both.
+    #
     # --mca osc ^ucx: suppress harmless "OSC UCX component priority set inside
     # component query failed" warnings.  ORCA uses two-sided MPI (point-to-point
     # and collectives), not one-sided, so UCX's OSC module is unused.  Without
     # this, nprocs MPI ranks × many geometry steps fills orca.err with kilobytes
     # of noise.  Benign on clusters too — UCX OSC is simply not selected.
-    mpi_options = f"--host {host}:{nprocs_i} --mca osc ^ucx"
+    mpi_options = f"--host {host}:{nprocs_i} --mca pml ob1 --mca osc ^ucx"
 
     orca_profile = HostPinnedOrcaProfile(
             command=orca_exec_path,
