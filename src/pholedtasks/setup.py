@@ -63,6 +63,22 @@ def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
 # time when forces are requested.
 #
 # Presets:
+# NoTRAH on the two reference presets. TRAH (trust-radius augmented Hessian) is
+# automatic in ORCA 5+, and on these open-shell Ir complexes it is what turns a
+# struggling SCF into something worse than a failure. Measured on two molecules
+# that failed in the first omol campaign, rerunning the single point that failed:
+#
+#   HUYFIT  triplet SP   with TRAH: 522 cycles -> "converged", <S**2> = 33.78
+#                        NoTRAH:     failed at the iteration cap in 66 min
+#   TEDJUK  singlet SP   with TRAH: 529 TRAH micro-iterations -> never converged,
+#                                   and 11.5 h uncapped without giving up
+#                        NoTRAH:     converged in 44 cycles, <S**2> = 0.000
+#
+# So TRAH was the mechanism behind both failure modes seen in that campaign: 37
+# calculations that "converged" to a wrong high-spin state, and 440 that ground
+# on and aborted. Without it the SCF either converges properly or gives up
+# quickly, and a fast honest failure is worth more than either alternative.
+#
 #   "omol"  -- OMol25 reference method: wB97M-V / def2-TZVPD.
 #              "wB97M-V" auto-enables the VV10 nonlocal correlation in ORCA.
 #              For Ir (and other elements past Kr), def2-TZVPD pairs with the
@@ -99,17 +115,33 @@ def uma_cpu_setup(multiplicity: int, atoms: Atoms) -> None:
 #              optimize through. A minimal-basis GGA is not a defensible
 #              number for anything -- this is for exercising the pipeline.
 _ORCA_SIMPLEINPUTS: Final[dict[str, str]] = {
-    "omol": "UKS wB97M-V def2-TZVPD RIJCOSX def2/J DEFGRID3",
-    "gxtb": "UKS wB97M-V def2-TZVPPD RIJCOSX def2/J DEFGRID3",
+    "omol": "UKS wB97M-V def2-TZVPD RIJCOSX def2/J DEFGRID3 NoTRAH",
+    "gxtb": "UKS wB97M-V def2-TZVPPD RIJCOSX def2/J DEFGRID3 NoTRAH",
     "b3lyp": "B3LYP LANL2DZ",
     "quick": "UKS PBE MINIX def2/J DEFGRID1 LooseSCF",
 }
 
+# MaxIter 150 bounds what NoTRAH leaves unbounded. Without TRAH a struggling
+# SCF stops wandering into wrong states, but it can still iterate for a long
+# time, and ORCA's default is high enough that the first campaign reached 876
+# cycles on one calculation.
+#
+# 150 rather than something tighter, from the cycle counts of that campaign
+# (orca_tables/maxiter_sweep.csv). Converged calculations sit at p50=13,
+# p90=33, p95=47, then jump: p99=581. 150 is past the cliff and inside a real
+# gap -- no calculation anywhere converged between 151 and 200 cycles, so the
+# exact value is not a knife edge. Against a cap of 50 it costs ~2% more
+# compute and saves 14 legitimate results; it still catches all 37 of the
+# wrong-spin-state calculations, which each needed more than 200 cycles.
 _ORCA_BLOCKS_TEMPLATE: Final[str] = """%pal
   nprocs {nprocs}
 end
 
 %maxcore 3000
+
+%scf
+  MaxIter 150
+end
 """
 
 class HostPinnedOrcaProfile(OrcaProfile):
